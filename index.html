@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1b23">
+<title>Planes</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1d1b23;--card:#282530;--line:#3a3644;--text:#e6e2ea;--mute:#a39dad;--d:#b7a4d9;--a:#a9c9ad;--j:#c59598}
+body.ruinas{--bg:#19181a;--card:#232124;--line:#38343a;--d:#b4b0b5;--j:#c08689}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.45 Quicksand,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:28px;margin:0 0 12px}
+button,select,input,.btn{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;text-decoration:none}
+button[aria-pressed=true]{border-color:var(--d);background:color-mix(in srgb,var(--d) 22%,var(--card))}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+#map{height:55vh;border-radius:16px;background:var(--card);z-index:0}
+.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.85) saturate(.5)}
+.pin{background:none;border:0}.pin svg{width:30px;height:30px;filter:drop-shadow(0 0 3px #000)}
+article{background:var(--card);border-radius:14px;padding:14px;margin:10px 0;border-left:5px solid var(--w);position:relative}
+article h2{font-size:17px;margin:0 44px 2px 0}article p{margin:4px 0 10px}
+.badge{position:absolute;top:10px;right:10px;width:32px;height:32px}
+.go{color:#1d1b23;border:0;font-weight:700}.gm{background:var(--d)}.wz{background:var(--a)}
+small,#msg{color:var(--mute)}
+details{margin:14px 0}summary{cursor:pointer;font-weight:700}
+form{display:grid;gap:8px;margin-top:10px}
+.who summary,.who button,.pick{display:inline-flex;align-items:center;padding:4px;margin-right:6px}
+.who summary{list-style:none}.who summary::-webkit-details-marker{display:none}
+.who svg,.pick svg{width:32px;height:32px}
+</style>
+</head>
+<body>
+<main>
+<h1>Planes</h1>
+<p id="msg" role="status">Cargando…</p>
+<button id="login" hidden>Entrar con Google</button>
+<div id="first" hidden><p>¿Quién eres? Solo se pregunta una vez.</p></div>
+<div id="app" hidden>
+ <div class="row" id="space"></div>
+ <div class="row" id="filters"></div>
+ <div id="map"></div>
+ <details id="add"><summary>Añadir sitio</summary><form id="form"></form></details>
+ <div id="list"></div>
+ <div class="row">
+  <button id="export">Exportar copia</button>
+  <label class="btn">Restaurar copia<input id="import" type="file" accept=".json" hidden></label>
+  <button id="logout">Cerrar sesión</button>
+ </div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
