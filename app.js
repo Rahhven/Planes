@@ -13,7 +13,7 @@ const fb=initializeApp({
 const auth=getAuth(fb);
 const db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
-const SPACES={pareja:{name:'Viajes',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
+const SPACES={pareja:{name:'Nosotros',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
  ruinas:{name:'Ruinas',who:['D','A'],lists:['Industrial','Pueblos','Sanidad','Otros']},
  recetas:{name:'Recetas',who:['D','A'],lists:['Entrantes','Principales','Postres','Otros']}};
 const web=u=>/^https?:\/\//i.test(u||'');
@@ -42,6 +42,9 @@ function icon(w){
  const wolf='<path d="M5 2l8 7h6l8-7 1 13 3 5-7 3-4 9h-8l-4-9-7-3 3-5z"/>';
  const bat='<path d="M11 12V3l5 5 5-5v9q6-5 11-3-3 3-2 10-4-4-7 0-3-3-7 4-4-7-7-4-3-4-7 0 1-7-2-10 5-2 11 3z"/><circle cx="16" cy="16" r="7.5"/>';
  const art=w=='D'?(ruins?wolf:ant):(ruins?bat:poppy);
+ const drum='<ellipse cx="14" cy="13" rx="12" ry="11"/><path d="M20 20l7 7" stroke="currentColor" stroke-width="4"/><circle cx="29" cy="26" r="3"/><circle cx="26" cy="29" r="3"/>';
+ const carrot='<path d="M6 11q10-6 20 0L17 31q-1 1-2 0z"/><path d="M16 10L10 2M16 10V1M16 10l6-8" stroke="currentColor" stroke-width="2.5"/>';
+ if(S.space=='recetas')return `<svg viewBox="0 0 32 32" style="color:var(--${w.toLowerCase()})" fill="currentColor" aria-label="${w}">${w=='D'?drum:carrot}<text x="${w=='D'?14:16}" y="${w=='D'?17:19}" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1b23">${w}</text></svg>`;
  return `<svg viewBox="0 0 32 32" style="color:var(--${w.toLowerCase()})" fill="currentColor" aria-label="${w}">${art}<text x="16" y="${w=='D'&&!ruins?25:20}" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1b23">${w}</text></svg>`;
 }
 
