@@ -13,8 +13,16 @@ const fb=initializeApp({
 const auth=getAuth(fb);
 const db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
-const SPACES={pareja:{name:'Nosotros',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
- ruinas:{name:'Ruinas',who:['D','J'],lists:['Industrial','Pueblos','Sanidad','Otros']}};
+const SPACES={pareja:{name:'Viajes',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
+ ruinas:{name:'Ruinas',who:['D','A'],lists:['Industrial','Pueblos','Sanidad','Otros']},
+ recetas:{name:'Recetas',who:['D','A'],lists:['Entrantes','Principales','Postres','Otros']}};
+const web=u=>/^https?:\/\//i.test(u||'');
+const searchUrl=(n,num)=>'https://www.google.com/search?q='+encodeURIComponent(`receta ${n} para ${num||2} personas`);
+async function photo(n){
+ const u='https://es.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=600&gsrsearch='+encodeURIComponent(n);
+ const j=await(await fetch(u)).json();
+ return Object.values(j.query?.pages||{})[0]?.thumbnail?.source||'';
+}
 const STATES=['Pendiente','Nos ha gustado, repetiremos','Nos ha gustado, pero no repetiremos','No nos ha gustado'];
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -28,10 +36,13 @@ const ORDER={recientes:(a,b)=>(b.t||0)-(a.t||0),az:byName,cerca:(a,b)=>dist(a)-d
 const opts=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${k}" ${k==sel?'selected':''}>${Array.isArray(v)?v[0]:v}</option>`).join('');
 
 function icon(w){
- const art=w=='D'?'<circle cx="16" cy="6" r="3.5"/><circle cx="16" cy="12" r="3"/><circle cx="16" cy="21" r="8.5"/><path d="M14 3L10 1M18 3l4-2M13 12L5 9M19 12l8-3M9 19l-6 2M23 19l6 2M11 27l-4 4M21 27l4 4" stroke="currentColor" stroke-width="1.5" fill="none"/>'
- :w=='A'?'<circle cx="16" cy="9" r="8"/><circle cx="23" cy="16" r="8"/><circle cx="16" cy="23" r="8"/><circle cx="9" cy="16" r="8"/>'
- :'<path d="M11 12V3l5 5 5-5v9q6-5 11-3-3 3-2 10-4-4-7 0-3-3-7 4-4-7-7-4-3-4-7 0 1-7-2-10 5-2 11 3z"/><circle cx="16" cy="16" r="7.5"/>';
- return `<svg viewBox="0 0 32 32" style="color:var(--${w.toLowerCase()})" fill="currentColor" aria-label="${w}">${art}<text x="16" y="${w=='D'?25:20}" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1b23">${w}</text></svg>`;
+ const ruins=S.space=='ruinas';
+ const ant='<circle cx="16" cy="6" r="3.5"/><circle cx="16" cy="12" r="3"/><circle cx="16" cy="21" r="8.5"/><path d="M14 3L10 1M18 3l4-2M13 12L5 9M19 12l8-3M9 19l-6 2M23 19l6 2M11 27l-4 4M21 27l4 4" stroke="currentColor" stroke-width="1.5" fill="none"/>';
+ const poppy='<circle cx="16" cy="9" r="8"/><circle cx="23" cy="16" r="8"/><circle cx="16" cy="23" r="8"/><circle cx="9" cy="16" r="8"/>';
+ const wolf='<path d="M5 2l8 7h6l8-7 1 13 3 5-7 3-4 9h-8l-4-9-7-3 3-5z"/>';
+ const bat='<path d="M11 12V3l5 5 5-5v9q6-5 11-3-3 3-2 10-4-4-7 0-3-3-7 4-4-7-7-4-3-4-7 0 1-7-2-10 5-2 11 3z"/><circle cx="16" cy="16" r="7.5"/>';
+ const art=w=='D'?(ruins?wolf:ant):(ruins?bat:poppy);
+ return `<svg viewBox="0 0 32 32" style="color:var(--${w.toLowerCase()})" fill="currentColor" aria-label="${w}">${art}<text x="16" y="${w=='D'&&!ruins?25:20}" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1b23">${w}</text></svg>`;
 }
 
 const map=L.map('map').setView([40,-3.7],5);
@@ -51,40 +62,59 @@ const chip=(k,v,t=v)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]=
 function render(){
  const allowed=Object.keys(data);
  if(!allowed.length){
-  if(Object.keys(denied).length==2){$('#app').hidden=true;$('#msg').textContent=`${auth.currentUser.email} no tiene acceso. Añade este correo a las reglas y recarga.`;}
+  if(Object.keys(denied).length==Object.keys(SPACES).length){$('#app').hidden=true;$('#msg').textContent=`${auth.currentUser.email} no tiene acceso. Añade este correo a las reglas y recarga.`;}
   return;
  }
- if(!allowed.includes(S.space)){S.space=allowed[0];S.cat='Todas';form()}
+ if(!data[S.space]){if(!denied[S.space])return;S.space=allowed[0];S.cat='Todas';form()}
  $('#msg').textContent='';$('#app').hidden=false;
- document.body.className=S.space=='ruinas'?'ruinas':'';
+ document.body.className=S.space;
+ const food=S.space=='recetas';
  $('#space').innerHTML=Object.keys(SPACES).filter(s=>data[s]).map(s=>chip('space',s,SPACES[s].name)).join('');
- $('#filters').innerHTML=['España','Internacional'].map(z=>chip('zone',z)).join('')+['Todas',...SPACES[S.space].lists].map(c=>chip('cat',c)).join('');
+ $('#filters').innerHTML=(food?'':['España','Internacional'].map(z=>chip('zone',z)).join(''))+['Todas',...SPACES[S.space].lists].map(c=>chip('cat',c)).join('');
  $('#show').innerHTML=opts(SHOW,S.show);$('#sort').innerHTML=opts(SORT,S.sort);
+ if(food){$('#sort option[value=cerca]').remove();$('#show option[value=vis]').textContent='Hechas';$('#show option[value=pend]').textContent='Por hacer'}
  map.invalidateSize();marks.clearLayers();
  const items=visible(),r=S.space=='ruinas';
  for(const p of items)if(p.lat!=null)L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin v'+(+p.st||0),html:icon(p.who),iconSize:[30,30]})}).bindPopup(esc(p.n)).addTo(marks);
  const card=p=>{
+  const rating=`<select data-id="${esc(p.id)}" aria-label="Estado">${STATES.map((t,i)=>`<option value="${i}" ${p.st==i?'selected':''}>${food&&!i?'Por hacer':t}</option>`).join('')}</select>
+  <button data-edit="${esc(p.id)}">Editar</button> <button data-del="${esc(p.id)}">Quitar</button>`;
+  if(food){const img=p.img||p.auto;return `<article class="v${+p.st||0}" style="--w:var(--${p.who.toLowerCase()})"><div class="badge">${icon(p.who)}</div><h2>${esc(p.n)}</h2><small>${esc(p.c)} · ${+p.people||2} personas</small>${p.st?` <span class="tag">✓ ${TAGS[p.st]}</span>`:''}
+  ${web(img)?`<img class="photo" src="${esc(img)}" alt="${esc(p.n)}" loading="lazy">`:''}<p>${esc(p.note)}</p>
+  ${p.ing?`<details><summary>Ingredientes</summary><p class="ing">${esc(p.ing)}</p></details>`:''}
+  <div class="row"><a class="btn go gm" target="_blank" rel="noopener" href="${searchUrl(p.n,p.people)}">Buscar receta</a>
+  ${web(p.link)?`<a class="btn go wz" target="_blank" rel="noopener" href="${esc(p.link)}">Nuestra receta</a>`:''}${rating}</div></article>`}
   const q=encodeURIComponent(p.lat!=null?p.lat+','+p.lon:p.n);
   return `<article class="v${+p.st||0}" style="--w:var(--${p.who.toLowerCase()})"><div class="badge">${icon(p.who)}</div><h2>${esc(p.n)}</h2><small>${esc(p.c)}</small>${p.st?` <span class="tag">✓ ${TAGS[p.st]||'Visitado'}</span>`:''}<p>${esc(p.note)}</p>
   ${r?`<p><small>Acceso: ${esc(p.acc)||'sin datos'}<br>Peligros: ${esc(p.risk)||'sin datos'}<br>Última visita: ${esc(p.last)||'ninguna'}</small></p>`:''}
   <div class="row"><a class="btn go gm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">Maps</a>
-  ${r?'':`<a class="btn go wz" target="_blank" rel="noopener" href="https://waze.com/ul?${p.lat!=null?'ll':'q'}=${q}&navigate=yes">Waze</a>`}
+  <a class="btn go wz" target="_blank" rel="noopener" href="https://waze.com/ul?${p.lat!=null?'ll':'q'}=${q}&navigate=yes">Waze</a>
   <select data-id="${esc(p.id)}" aria-label="Estado">${STATES.map((t,i)=>`<option value="${i}" ${p.st==i?'selected':''}>${t}</option>`).join('')}</select>
   <button data-edit="${esc(p.id)}">Editar</button>
   <button data-del="${esc(p.id)}">Quitar</button></div></article>`};
  const group=(title,l)=>l.length?`<h3>${title} (${l.length})</h3>${l.map(card).join('')}`:'';
- $('#list').innerHTML=group('Pendientes',items.filter(p=>!p.st))+group('Visitados',items.filter(p=>p.st>0))||'<p>No hay sitios con estos filtros.</p>';
+ $('#list').innerHTML=group(food?'Por hacer':'Pendientes',items.filter(p=>!p.st))+group(food?'Hechas':'Visitados',items.filter(p=>p.st>0))||'<p>No hay nada con estos filtros.</p>';
 }
 function fit(){
+ if(S.space=='recetas')return;
  const pts=visible().filter(p=>p.lat!=null).map(p=>[p.lat,p.lon]);
  if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:14});
  else map.setView(S.zone=='España'?[40,-3.7]:[30,0],S.zone=='España'?5:2);
 }
 function form(){
- editing=null;$('#add summary').textContent='Añadir sitio';
+ editing=null;$('#add summary').textContent=S.space=='recetas'?'Añadir receta':'Añadir sitio';
  const s=SPACES[S.space],r=S.space=='ruinas',w=s.who.includes(me)?me:'D';
- $('#form').innerHTML=`<input type="hidden" name="who" value="${w}">
- <details class="who"><summary aria-label="Cambiar autor">${icon(w)}</summary>${s.who.map(x=>`<button type="button" data-who="${x}">${icon(x)}</button>`).join('')}</details>
+ const who=`<input type="hidden" name="who" value="${w}">
+ <details class="who"><summary aria-label="Cambiar autor">${icon(w)}</summary>${s.who.map(x=>`<button type="button" data-who="${x}">${icon(x)}</button>`).join('')}</details>`;
+ if(S.space=='recetas'){$('#form').innerHTML=who+`<input name="n" required maxlength="100" placeholder="Nombre del plato">
+ <select name="c">${s.lists.map(c=>`<option>${c}</option>`).join('')}</select>
+ <label>Personas <input name="people" type="number" min="1" max="30" value="2"></label>
+ <input name="note" maxlength="500" placeholder="Nota">
+ <textarea name="ing" rows="6" maxlength="3000" placeholder="Ingredientes, uno por línea"></textarea>
+ <input name="link" type="url" placeholder="Enlace a la receta que os guste">
+ <input name="img" type="url" placeholder="Enlace a otra foto (opcional)">
+ <button>Guardar receta</button><button type="button" id="cancel" hidden>Cancelar</button>`;return}
+ $('#form').innerHTML=who+`
  <input name="n" required maxlength="100" placeholder="Nombre del sitio">
  <button type="button" id="find">Buscar el nombre en el mapa</button>
  <select name="c">${s.lists.map(c=>`<option>${c}</option>`).join('')}</select>
@@ -97,10 +127,10 @@ function edit(id){
  const p=data[S.space].find(x=>x.id==id);if(!p)return;
  form();editing=id;
  const f=$('#form');
- for(const k of ['n','c','note','acc','risk','last','who'])if(f.elements[k])f.elements[k].value=p[k]||'';
- f.pos.value=p.lat!=null?p.lat+', '+p.lon:'';
+ for(const k of ['n','c','note','acc','risk','last','who','people','ing','link','img'])if(f.elements[k])f.elements[k].value=p[k]||'';
+ if(f.elements.pos)f.pos.value=p.lat!=null?p.lat+', '+p.lon:'';
  f.querySelector('.who summary').innerHTML=icon(p.who);
- $('#add summary').textContent='Editar sitio';$('#cancel').hidden=false;
+ $('#add summary').textContent=S.space=='recetas'?'Editar receta':'Editar sitio';$('#cancel').hidden=false;
  $('#add').open=true;$('#add').scrollIntoView({behavior:'smooth'});
 }
 const fail=e=>alert('No se ha podido guardar: '+e.message);
@@ -128,12 +158,14 @@ addEventListener('change',e=>{const id=e.target.dataset.id;if(id)updateDoc(ref(i
 $('#form').addEventListener('submit',e=>{
  e.preventDefault();
  const f=Object.fromEntries(new FormData(e.target));
- const m=f.pos.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+ const m=(f.pos||'').match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
  if(f.pos&&!m)return alert('Escribe las coordenadas como 40.41, -3.69');
  delete f.pos;
  const p={...f,lat:m?+m[1]:null,lon:m?+m[2]:null};
- if(editing)updateDoc(ref(editing),p).catch(fail);
- else setDoc(doc(collection(db,'spaces',S.space,'places')),{...p,st:0,t:Date.now()}).catch(fail);
+ const target=editing?ref(editing):doc(collection(db,'spaces',S.space,'places'));
+ if(editing)updateDoc(target,p).catch(fail);
+ else setDoc(target,{...p,st:0,t:Date.now()}).catch(fail);
+ if(S.space=='recetas'&&!p.img)photo(p.n).then(auto=>updateDoc(target,{auto})).catch(()=>{});
  S.show='todos';
  if(m)S.zone=inSpain(p)?'España':'Internacional';
  S.cat='Todas';if(pin)pin.remove();$('#add').open=false;form();render();fit();
@@ -164,7 +196,7 @@ function listen(){
  stop();form();
  let first=true;
  for(const s in SPACES)unsubs.push(onSnapshot(collection(db,'spaces',s,'places'),snap=>{
-  data[s]=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>SPACES[s].who.includes(p.who));
+  data[s]=snap.docs.map(d=>({id:d.id,...d.data()})).map(p=>p.who=='J'?{...p,who:'D'}:p).filter(p=>SPACES[s].who.includes(p.who));
   render();if(first){first=false;fit()}
  },()=>{denied[s]=true;delete data[s];render()}));
 }
@@ -178,6 +210,6 @@ onAuthStateChanged(auth,async u=>{
  if(me)return listen();
  $('#msg').textContent='';$('#first').hidden=false;
  $('#first').querySelectorAll('button').forEach(b=>b.remove());
- $('#first').insertAdjacentHTML('beforeend',['D','A','J'].map(w=>`<button class="pick" data-pick="${w}">${icon(w)}</button>`).join(''));
+ $('#first').insertAdjacentHTML('beforeend',['D','A'].map(w=>`<button class="pick" data-pick="${w}">${icon(w)}</button>`).join(''));
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');

@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#1d1b23;--card:#282530;--line:#3a3644;--text:#e6e2ea;--mute:#a39dad;--d:#b7a4d9;--a:#a9c9ad;--j:#c59598}
-body.ruinas{--bg:#19181a;--card:#232124;--line:#38343a;--d:#b4b0b5;--j:#c08689}
+body.ruinas{--bg:#19181a;--card:#232124;--line:#38343a;--d:#b4b0b5;--a:#c08689}
+body.recetas{--d:#93b8d9;--a:#e6b088}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.45 Quicksand,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 main{max-width:760px;margin:auto;padding:16px}
@@ -40,6 +41,14 @@ article:is(.v1,.v2,.v3){background:color-mix(in srgb,var(--t) 16%,var(--card));o
 .pin.v1 svg,.pin.v2 svg,.pin.v3 svg{background:#1d1b23;border-radius:50%;outline:3px solid #8ecfc0}
 .pin.v2 svg{outline-color:#dcc592}.pin.v3 svg{outline-color:#db9393}
 h3{font-size:16px;margin:18px 0 0}
+.recetas #map{display:none}
+textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.photo{display:block;width:100%;height:180px;object-fit:cover;border-radius:10px;margin-top:8px}
+.ing{white-space:pre-line}
+h1{display:inline-block;background:linear-gradient(90deg,var(--d),var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+main::before{content:"";display:block;height:4px;border-radius:4px;margin-bottom:10px;background:linear-gradient(90deg,var(--d),var(--a))}
+button[aria-pressed=true]{border-color:transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,var(--d),var(--a)) border-box;border-width:2px}
+summary{color:color-mix(in srgb,var(--d) 50%,var(--a))}
 </style>
 </head>
 <body>
