@@ -18,7 +18,14 @@ const SPACES={pareja:{name:'Nosotros',who:['D','A'],lists:['Comida','Rutas','Mus
 const STATES=['Pendiente','Nos ha gustado, repetiremos','Nos ha gustado, pero no repetiremos','No nos ha gustado'];
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let data={},denied={},unsubs=[],me=null,S={space:'pareja',zone:'España',cat:'Todas'},pin=null;
+let data={},denied={},unsubs=[],me=null,S={space:'pareja',zone:'España',cat:'Todas',show:'todos',sort:'recientes'},pin=null,editing=null,here=null;
+const TAGS=['','Repetiremos','Gustó, sin repetir','No nos gustó'];
+const SHOW={todos:['Todos',()=>true],pend:['Pendientes',p=>!p.st],vis:['Visitados',p=>p.st>0],gusta:['Nos han gustado',p=>p.st==1||p.st==2],rep:['Para repetir',p=>p.st==1],no:['No nos gustaron',p=>p.st==3]};
+const SORT={recientes:'Más recientes',az:'Alfabético',cerca:'Cercanía',nota:'Mejor valorados'};
+const dist=p=>p.lat==null||!here?Infinity:Math.hypot(p.lat-here[0],(p.lon-here[1])*Math.cos(here[0]*Math.PI/180));
+const byName=(a,b)=>a.n.localeCompare(b.n,'es');
+const ORDER={recientes:(a,b)=>(b.t||0)-(a.t||0),az:byName,cerca:(a,b)=>dist(a)-dist(b)||byName(a,b),nota:(a,b)=>(a.st||9)-(b.st||9)||byName(a,b)};
+const opts=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${k}" ${k==sel?'selected':''}>${Array.isArray(v)?v[0]:v}</option>`).join('');
 
 function icon(w){
  const art=w=='D'?'<circle cx="16" cy="6" r="3.5"/><circle cx="16" cy="12" r="3"/><circle cx="16" cy="21" r="8.5"/><path d="M14 3L10 1M18 3l4-2M13 12L5 9M19 12l8-3M9 19l-6 2M23 19l6 2M11 27l-4 4M21 27l4 4" stroke="currentColor" stroke-width="1.5" fill="none"/>'
@@ -38,7 +45,7 @@ function setPin(lat,lon){
 map.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));
 
 const inSpain=p=>(p.lat>35.5&&p.lat<44&&p.lon>-9.6&&p.lon<4.5)||(p.lat>27&&p.lat<29.5&&p.lon>-18.5&&p.lon<-13);
-const visible=()=>(data[S.space]||[]).filter(p=>(S.cat=='Todas'||p.c==S.cat)&&(p.lat==null||inSpain(p)==(S.zone=='España')));
+const visible=()=>(data[S.space]||[]).filter(p=>(S.cat=='Todas'||p.c==S.cat)&&(p.lat==null||inSpain(p)==(S.zone=='España'))&&SHOW[S.show][1](p)).sort(ORDER[S.sort]);
 const chip=(k,v,t=v)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${t}</button>`;
 
 function render(){
@@ -52,17 +59,21 @@ function render(){
  document.body.className=S.space=='ruinas'?'ruinas':'';
  $('#space').innerHTML=Object.keys(SPACES).filter(s=>data[s]).map(s=>chip('space',s,SPACES[s].name)).join('');
  $('#filters').innerHTML=['España','Internacional'].map(z=>chip('zone',z)).join('')+['Todas',...SPACES[S.space].lists].map(c=>chip('cat',c)).join('');
+ $('#show').innerHTML=opts(SHOW,S.show);$('#sort').innerHTML=opts(SORT,S.sort);
  map.invalidateSize();marks.clearLayers();
  const items=visible(),r=S.space=='ruinas';
- for(const p of items)if(p.lat!=null)L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin',html:icon(p.who),iconSize:[30,30]})}).bindPopup(esc(p.n)).addTo(marks);
- $('#list').innerHTML=items.map(p=>{
+ for(const p of items)if(p.lat!=null)L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin v'+(+p.st||0),html:icon(p.who),iconSize:[30,30]})}).bindPopup(esc(p.n)).addTo(marks);
+ const card=p=>{
   const q=encodeURIComponent(p.lat!=null?p.lat+','+p.lon:p.n);
-  return `<article style="--w:var(--${p.who.toLowerCase()})"><div class="badge">${icon(p.who)}</div><h2>${esc(p.n)}</h2><small>${esc(p.c)}</small><p>${esc(p.note)}</p>
+  return `<article class="v${+p.st||0}" style="--w:var(--${p.who.toLowerCase()})"><div class="badge">${icon(p.who)}</div><h2>${esc(p.n)}</h2><small>${esc(p.c)}</small>${p.st?` <span class="tag">✓ ${TAGS[p.st]||'Visitado'}</span>`:''}<p>${esc(p.note)}</p>
   ${r?`<p><small>Acceso: ${esc(p.acc)||'sin datos'}<br>Peligros: ${esc(p.risk)||'sin datos'}<br>Última visita: ${esc(p.last)||'ninguna'}</small></p>`:''}
   <div class="row"><a class="btn go gm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">Maps</a>
-  ${r?'':`<a class="btn go wz" target="_blank" rel="noopener" href="https://waze.com/ul?${p.lat!=null?'ll':'q'}=${q}&navigate=yes">Waze</a>
-  <select data-id="${esc(p.id)}" aria-label="Estado">${STATES.map((t,i)=>`<option value="${i}" ${p.st==i?'selected':''}>${t}</option>`).join('')}</select>`}
-  <button data-del="${esc(p.id)}">Quitar</button></div></article>`}).join('')||'<p>Aún no hay sitios aquí.</p>';
+  ${r?'':`<a class="btn go wz" target="_blank" rel="noopener" href="https://waze.com/ul?${p.lat!=null?'ll':'q'}=${q}&navigate=yes">Waze</a>`}
+  <select data-id="${esc(p.id)}" aria-label="Estado">${STATES.map((t,i)=>`<option value="${i}" ${p.st==i?'selected':''}>${t}</option>`).join('')}</select>
+  <button data-edit="${esc(p.id)}">Editar</button>
+  <button data-del="${esc(p.id)}">Quitar</button></div></article>`};
+ const group=(title,l)=>l.length?`<h3>${title} (${l.length})</h3>${l.map(card).join('')}`:'';
+ $('#list').innerHTML=group('Pendientes',items.filter(p=>!p.st))+group('Visitados',items.filter(p=>p.st>0))||'<p>No hay sitios con estos filtros.</p>';
 }
 function fit(){
  const pts=visible().filter(p=>p.lat!=null).map(p=>[p.lat,p.lon]);
@@ -70,6 +81,7 @@ function fit(){
  else map.setView(S.zone=='España'?[40,-3.7]:[30,0],S.zone=='España'?5:2);
 }
 function form(){
+ editing=null;$('#add summary').textContent='Añadir sitio';
  const s=SPACES[S.space],r=S.space=='ruinas',w=s.who.includes(me)?me:'D';
  $('#form').innerHTML=`<input type="hidden" name="who" value="${w}">
  <details class="who"><summary aria-label="Cambiar autor">${icon(w)}</summary>${s.who.map(x=>`<button type="button" data-who="${x}">${icon(x)}</button>`).join('')}</details>
@@ -79,7 +91,17 @@ function form(){
  <input name="note" maxlength="500" placeholder="Nota">
  <input name="pos" placeholder="Coordenadas, o toca el mapa">
  ${r?'<input name="acc" placeholder="Acceso"><input name="risk" placeholder="Peligros"><label>Última visita <input name="last" type="date"></label>':''}
- <button>Guardar sitio</button>`;
+ <button>Guardar sitio</button><button type="button" id="cancel" hidden>Cancelar</button>`;
+}
+function edit(id){
+ const p=data[S.space].find(x=>x.id==id);if(!p)return;
+ form();editing=id;
+ const f=$('#form');
+ for(const k of ['n','c','note','acc','risk','last','who'])if(f.elements[k])f.elements[k].value=p[k]||'';
+ f.pos.value=p.lat!=null?p.lat+', '+p.lon:'';
+ f.querySelector('.who summary').innerHTML=icon(p.who);
+ $('#add summary').textContent='Editar sitio';$('#cancel').hidden=false;
+ $('#add').open=true;$('#add').scrollIntoView({behavior:'smooth'});
 }
 const fail=e=>alert('No se ha podido guardar: '+e.message);
 const ref=(id,s=S.space)=>doc(db,'spaces',s,'places',id);
@@ -90,6 +112,8 @@ addEventListener('click',async e=>{
  if(d.k){S[d.k]=d.v;if(d.k=='space'){S.cat='Todas';form()}render();fit()}
  if(d.who){$('#form').who.value=d.who;const m=b.closest('details');m.querySelector('summary').innerHTML=icon(d.who);m.open=false}
  if(d.pick){me=d.pick;setDoc(doc(db,'users',auth.currentUser.uid),{who:me}).catch(fail);$('#first').hidden=true;listen()}
+ if(d.edit)edit(d.edit);
+ if(b.id=='cancel'){if(pin)pin.remove();$('#add').open=false;form()}
  if(d.del&&confirm('¿Quitar este sitio?'))deleteDoc(ref(d.del)).catch(fail);
  if(b.id=='find'){
   const q=$('#form').n.value.trim();if(!q)return;
@@ -107,11 +131,20 @@ $('#form').addEventListener('submit',e=>{
  const m=f.pos.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
  if(f.pos&&!m)return alert('Escribe las coordenadas como 40.41, -3.69');
  delete f.pos;
- const p={...f,st:0,lat:m?+m[1]:null,lon:m?+m[2]:null};
- setDoc(doc(collection(db,'spaces',S.space,'places')),p).catch(fail);
+ const p={...f,lat:m?+m[1]:null,lon:m?+m[2]:null};
+ if(editing)updateDoc(ref(editing),p).catch(fail);
+ else setDoc(doc(collection(db,'spaces',S.space,'places')),{...p,st:0,t:Date.now()}).catch(fail);
+ S.show='todos';
  if(m)S.zone=inSpain(p)?'España':'Internacional';
  S.cat='Todas';if(pin)pin.remove();$('#add').open=false;form();render();fit();
 });
+$('#show').onchange=e=>{S.show=e.target.value;render();fit()};
+$('#sort').onchange=e=>{
+ const v=e.target.value;
+ if(v!='cerca'||here){S.sort=v;render();return}
+ navigator.geolocation.getCurrentPosition(g=>{here=[g.coords.latitude,g.coords.longitude];S.sort=v;render()},
+  ()=>{alert('Para ordenar por cercanía hay que permitir la ubicación.');render()});
+};
 $('#export').onclick=()=>{
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));

@@ -34,6 +34,12 @@ form{display:grid;gap:8px;margin-top:10px}
 .who summary,.who button,.pick{display:inline-flex;align-items:center;padding:4px;margin-right:6px}
 .who summary{list-style:none}.who summary::-webkit-details-marker{display:none}
 .who svg,.pick svg{width:32px;height:32px}
+article.v1{--t:#8ecfc0}article.v2{--t:#dcc592}article.v3{--t:#db9393}
+article:is(.v1,.v2,.v3){background:color-mix(in srgb,var(--t) 16%,var(--card));outline:1px solid var(--t)}
+.tag{background:var(--t);color:#1d1b23;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;margin-left:6px}
+.pin.v1 svg,.pin.v2 svg,.pin.v3 svg{background:#1d1b23;border-radius:50%;outline:3px solid #8ecfc0}
+.pin.v2 svg{outline-color:#dcc592}.pin.v3 svg{outline-color:#db9393}
+h3{font-size:16px;margin:18px 0 0}
 </style>
 </head>
 <body>
@@ -45,6 +51,7 @@ form{display:grid;gap:8px;margin-top:10px}
 <div id="app" hidden>
  <div class="row" id="space"></div>
  <div class="row" id="filters"></div>
+ <div class="row"><select id="show" aria-label="Filtrar"></select><select id="sort" aria-label="Ordenar"></select></div>
  <div id="map"></div>
  <details id="add"><summary>Añadir sitio</summary><form id="form"></form></details>
  <div id="list"></div>
