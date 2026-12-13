@@ -13,7 +13,7 @@ const fb=initializeApp({
 const auth=getAuth(fb);
 const db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
-const SPACES={pareja:{name:'Nosotros',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
+const SPACES={pareja:{name:'Viajes',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
  ruinas:{name:'Ruinas',who:['D','A'],lists:['Industrial','Pueblos','Sanidad','Otros']},
  recetas:{name:'Recetas',who:['D','A'],lists:['Entrantes','Principales','Postres','Otros']}};
 const web=u=>/^https?:\/\//i.test(u||'');
