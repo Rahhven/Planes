@@ -54,6 +54,13 @@ summary{color:color-mix(in srgb,var(--d) 50%,var(--a))}
 dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;max-width:min(340px,90vw)}
 dialog::backdrop{background:#000a}dialog .row{justify-content:flex-end;margin:0}
 .danger{border-color:#db9393;color:#db9393}
+#space{display:flex;gap:0;border-bottom:2px solid var(--line);margin-bottom:14px}
+#space button{flex:1;border:0;border-bottom:4px solid transparent;border-radius:12px 12px 0 0;background:none;font-size:17px;font-weight:700;color:var(--mute);padding:10px 4px}
+#space button[aria-pressed=true]{color:var(--text);background:var(--card);border-bottom:4px solid;border-image:linear-gradient(90deg,var(--d),var(--a)) 1}
+#zone{display:flex;gap:4px;padding:4px;margin-bottom:12px;border:1px solid var(--line);border-radius:30px}
+#zone button{flex:1;border:0;border-radius:30px;background:none;font-weight:700}
+#zone button[aria-pressed=true]{color:#1d1b23;background:linear-gradient(90deg,var(--d),var(--a))}
+#filters button{font-size:13px;border-radius:20px;padding:4px 12px}
 </style>
 </head>
 <body>
@@ -64,6 +71,7 @@ dialog::backdrop{background:#000a}dialog .row{justify-content:flex-end;margin:0}
 <div id="first" hidden><p>¿Quién eres? Solo se pregunta una vez.</p></div>
 <div id="app" hidden>
  <div class="row" id="space"></div>
+ <div id="zone"></div>
  <div class="row" id="filters"></div>
  <div class="row"><select id="show" aria-label="Filtrar"></select><select id="sort" aria-label="Ordenar"></select></div>
  <div class="row" id="region"><select id="ccaa" aria-label="Comunidad autónoma"></select><select id="prov" aria-label="Provincia"></select></div>
