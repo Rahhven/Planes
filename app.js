@@ -67,7 +67,7 @@ async function photo(n){
 const STATES=['Pendiente','Nos ha gustado, repetiremos','Nos ha gustado, pero no repetiremos','No nos ha gustado'];
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let data={},denied={},unsubs=[],me=null,S={space:'pareja',zone:'España',cat:'Todas',show:'todos',sort:'recientes',ccaa:'',prov:'',cont:'',pais:''},pin=null,editing=null,here=null;
+let data={},denied={},unsubs=[],me=null,S={space:'pareja',zone:'España',cat:'Todas',show:'todos',sort:'recientes',ccaa:'',prov:'',cont:'',pais:'',view:'recetas'},pin=null,editing=null,here=null;
 const TAGS=['','Repetiremos','Gustó, sin repetir','No nos gustó'];
 const SHOW={todos:['Todos',()=>true],pend:['Pendientes',p=>!p.st],vis:['Visitados',p=>p.st>0],gusta:['Nos han gustado',p=>p.st==1||p.st==2],rep:['Para repetir',p=>p.st==1],no:['No nos gustaron',p=>p.st==3]};
 const SORT={recientes:'Más recientes',az:'Alfabético',cerca:'Cercanía',nota:'Mejor valorados'};
@@ -100,7 +100,7 @@ function setPin(lat,lon){
 map.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));
 
 const inSpain=p=>p.cc?p.cc=='es':(p.lat>35.5&&p.lat<44&&p.lon>-9.6&&p.lon<4.5)||(p.lat>27&&p.lat<29.5&&p.lon>-18.5&&p.lon<-13);
-const visible=()=>(data[S.space]||[]).filter(p=>(S.cat=='Todas'||p.c==S.cat)&&(p.lat==null||inSpain(p)==(S.zone=='España'))&&SHOW[S.show][1](p)&&(S.space=='recetas'||S.zone!='España'||((!S.ccaa||PROV[p.prov]?.c==S.ccaa)&&(!S.prov||p.prov==S.prov)))&&(S.space=='recetas'||S.zone!='Internacional'||((!S.cont||contOf(p.cc)==S.cont)&&(!S.pais||p.cc==S.pais)))).sort(ORDER[S.sort]);
+const visible=()=>(data[S.space]||[]).filter(p=>p.kind!='item'&&(S.cat=='Todas'||p.c==S.cat)&&(p.lat==null||inSpain(p)==(S.zone=='España'))&&SHOW[S.show][1](p)&&(S.space=='recetas'||S.zone!='España'||((!S.ccaa||PROV[p.prov]?.c==S.ccaa)&&(!S.prov||p.prov==S.prov)))&&(S.space=='recetas'||S.zone!='Internacional'||((!S.cont||contOf(p.cc)==S.cont)&&(!S.pais||p.cc==S.pais)))).sort(ORDER[S.sort]);
 const chip=(k,v,t=v)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${t}</button>`;
 
 function render(){
@@ -114,8 +114,12 @@ function render(){
  document.body.className=S.space;
  const food=S.space=='recetas';
  $('#space').innerHTML=Object.keys(SPACES).filter(s=>data[s]).map(s=>chip('space',s,SPACES[s].name)).join('');
- $('#zone').hidden=food;
- $('#zone').innerHTML=['España','Internacional'].map(z=>chip('zone',z)).join('');
+ $('#zone').hidden=false;
+ $('#zone').innerHTML=food?chip('view','recetas','Recetas')+chip('view','compra','🛒 Lista de la compra'):['España','Internacional'].map(z=>chip('zone',z)).join('');
+ const shop=food&&S.view=='compra';
+ document.body.classList.toggle('compra',shop);
+ $('#buy').hidden=!shop;
+ if(shop){renderShop();return}
  $('#filters').innerHTML=['Todas',...SPACES[S.space].lists].map(c=>chip('cat',c)).join('');
  $('#show').innerHTML=opts(SHOW,S.show);$('#sort').innerHTML=opts(SORT,S.sort);
  if(food){$('#sort option[value=cerca]').remove();$('#show option[value=vis]').textContent='Hechas';$('#show option[value=pend]').textContent='Por hacer'}
@@ -142,6 +146,7 @@ function render(){
   ${p.ing?`<details><summary>Ingredientes</summary><ul class="steps">${p.ing.split('\n').map(t=>t.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><small>Toca un ingrediente para tacharlo.</small></details>`:''}
   ${p.steps?`<details><summary>Procedimiento</summary><ol class="steps">${p.steps.split('\n').map(t=>t.replace(/^\s*(\d+[.)]|[-•])\s*/,'').trim()).filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join('')}</ol><small>Toca un paso para tacharlo.</small></details>`:''}
   <div class="row"><a class="btn go gm" target="_blank" rel="noopener" href="${searchUrl(p.n,p.people)}">Buscar receta</a>
+  ${p.ing?`<button data-shop="${esc(p.id)}">🛒 A la compra</button>`:''}
   ${rating}</div>${linkButtons(p)}</article>`}
   const q=encodeURIComponent(p.lat!=null?p.lat+','+p.lon:p.n);
   return `<article class="v${+p.st||0}" style="--w:var(--${p.who.toLowerCase()})"><div class="badge">${icon(p.who)}</div><h2>${esc(p.n)}</h2><small>${esc(p.c)}${where(p)?' · '+esc(where(p)):''}</small>${p.st?` <span class="tag">✓ ${TAGS[p.st]||'Visitado'}</span>`:''}<p>${esc(p.note)}</p>
@@ -194,12 +199,39 @@ function edit(id){
  $('#add summary').textContent=S.space=='recetas'?'Editar receta':'Editar sitio';$('#cancel').hidden=false;
  $('#add').open=true;$('#add').scrollIntoView({behavior:'smooth'});
 }
-function askDelete(id){
- const space=S.space,box=$('#confirm'),p=data[space].find(x=>x.id==id);if(!p)return;
- $('#confirm p').textContent=`¿Seguro que quieres quitar «${p.n}»? No se puede deshacer.`;
+function ask(text,yes,action){
+ const box=$('#confirm');
+ $('#confirm p').textContent=text;$('#confirm .danger').textContent=yes;
  box.returnValue='';
- box.onclose=()=>{if(box.returnValue=='si')deleteDoc(ref(id,space)).catch(fail)};
+ box.onclose=()=>{if(box.returnValue=='si')action()};
  box.showModal();
+}
+function askDelete(id){
+ const space=S.space,p=data[space].find(x=>x.id==id);if(!p)return;
+ ask(`¿Seguro que quieres quitar «${p.n}»? No se puede deshacer.`,'Sí, quitar',()=>deleteDoc(ref(id,space)).catch(fail));
+}
+// lista de la compra: se guarda junto a las recetas, marcada como 'item'
+const items=()=>(data.recetas||[]).filter(p=>p.kind=='item');
+function buy(id,n,from){
+ if(items().some(x=>x.id==id))return;
+ setDoc(ref(id,'recetas'),{kind:'item',n,from,done:false,who:SPACES.recetas.who.includes(me)?me:'D',t:Date.now()}).catch(fail);
+}
+function addRecipe(id){
+ const p=data.recetas.find(x=>x.id==id);if(!p)return;
+ for(const line of p.ing.split('\n')){
+  const n=line.replace(/^\s*[-•*]\s*/,'').trim();
+  if(n)buy('c_'+p.id+'_'+norm(n).replace(/ /g,'-').slice(0,60),n,p.n);
+ }
+ S.view='compra';render();
+}
+function renderShop(){
+ const all=items().sort((a,b)=>(a.t||0)-(b.t||0)),groups={};
+ for(const x of all)(groups[x.from||'Otras cosas']||=[]).push(x);
+ const left=all.filter(x=>!x.done).length;
+ $('#list').innerHTML=all.length?`<p>Faltan <b>${left}</b> de ${all.length}. Tachad lo que ya tengáis.</p>`
+  +Object.entries(groups).map(([g,l])=>`<article style="--w:var(--a)"><h2>${esc(g)}</h2>${l.map(x=>`<label class="item ${x.done?'done':''}"><input type="checkbox" data-buy="${esc(x.id)}" ${x.done?'checked':''}> ${esc(x.n)}</label>`).join('')}</article>`).join('')
+  +'<div class="row"><button id="uncheck">Desmarcar todo</button><button id="clear" class="danger">Limpiar lista</button></div>'
+  :'<p>La lista está vacía. Pulsad «A la compra» en una receta o añadid algo suelto.</p>';
 }
 const fail=e=>alert('No se ha podido guardar: '+e.message);
 const ref=(id,s=S.space)=>doc(db,'spaces',s,'places',id);
@@ -215,6 +247,9 @@ addEventListener('click',async e=>{
  if(b.id=='more'&&$('#links').children.length<5)$('#links').insertAdjacentHTML('beforeend',linkInput());
  if(b.id=='cancel'){if(pin)pin.remove();$('#add').open=false;form()}
  if(d.del)askDelete(d.del);
+ if(d.shop)addRecipe(d.shop);
+ if(b.id=='uncheck')for(const x of items().filter(x=>x.done))updateDoc(ref(x.id,'recetas'),{done:false}).catch(fail);
+ if(b.id=='clear'){const ids=items().map(x=>x.id);ask('¿Vaciar toda la lista de la compra?','Sí, vaciar',()=>ids.forEach(id=>deleteDoc(ref(id,'recetas')).catch(fail)))}
  if(b.id=='find'){
   const q=$('#form').n.value.trim();if(!q)return;
   try{
@@ -224,7 +259,7 @@ addEventListener('click',async e=>{
   }catch{alert('Sin conexión para buscar. Toca el punto en el mapa.')}
  }
 });
-addEventListener('change',e=>{const id=e.target.dataset.id;if(id)updateDoc(ref(id),{st:+e.target.value}).catch(fail)});
+addEventListener('change',e=>{if(e.target.dataset.buy)updateDoc(ref(e.target.dataset.buy,'recetas'),{done:e.target.checked}).catch(fail);const id=e.target.dataset.id;if(id)updateDoc(ref(id),{st:+e.target.value}).catch(fail)});
 $('#form').addEventListener('submit',e=>{
  e.preventDefault();
  const f=Object.fromEntries(new FormData(e.target));
@@ -237,7 +272,7 @@ $('#form').addEventListener('submit',e=>{
  // si cambian las coordenadas, la provincia anterior ya no vale
  if(old&&(old.lat!=p.lat||old.lon!=p.lon)&&p.prov==old.prov)p.prov='';
  if(old&&(old.lat!=p.lat||old.lon!=p.lon))Object.assign(p,{city:'',country:'',cc:'',geo:''});
- const twin=(data[S.space]||[]).find(x=>x.id!=editing&&(similar(x.n,p.n)||near(x,p)));
+ const twin=(data[S.space]||[]).find(x=>x.id!=editing&&x.kind!='item'&&(similar(x.n,p.n)||near(x,p)));
  if(twin&&(!old||old.n!=p.n)&&!confirm(`Ya existe algo parecido: «${twin.n}» (${twin.c}). ¿Guardar de todas formas?`))return;
  const target=editing?ref(editing):doc(collection(db,'spaces',S.space,'places'));
  if(editing)updateDoc(target,p).catch(fail);
@@ -258,6 +293,7 @@ $('#ccaa').onchange=e=>{S.ccaa=e.target.value;S.prov='';render();fit()};
 $('#prov').onchange=e=>{S.prov=e.target.value;render();fit()};
 $('#cont').onchange=e=>{S.cont=e.target.value;S.pais='';render();fit()};
 $('#pais').onchange=e=>{S.pais=e.target.value;render();fit()};
+$('#buy').onsubmit=e=>{e.preventDefault();const n=e.target.item.value.trim();if(n)buy('c_x_'+Date.now(),n,'');e.target.reset()};
 $('#export').onclick=()=>{
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
