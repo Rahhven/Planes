@@ -139,7 +139,7 @@ function render(){
   <button data-edit="${esc(p.id)}">Editar</button> <button class="trash" data-del="${esc(p.id)}" aria-label="Quitar" title="Quitar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg></button>`;
   if(food){const img=p.img||p.auto;return `<article class="v${+p.st||0}" style="--w:var(--${p.who.toLowerCase()})"><div class="badge">${icon(p.who)}</div><h2>${esc(p.n)}</h2><small>${esc(p.c)} · ${+p.people||2} personas</small>${p.st?` <span class="tag">✓ ${TAGS[p.st]}</span>`:''}
   ${web(img)?`<img class="photo" src="${esc(img)}" alt="${esc(p.n)}" loading="lazy">`:''}<p>${esc(p.note)}</p>
-  ${p.ing?`<details><summary>Ingredientes</summary><p class="ing">${esc(p.ing)}</p></details>`:''}
+  ${p.ing?`<details><summary>Ingredientes</summary><ul class="steps">${p.ing.split('\n').map(t=>t.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><small>Toca un ingrediente para tacharlo.</small></details>`:''}
   ${p.steps?`<details><summary>Procedimiento</summary><ol class="steps">${p.steps.split('\n').map(t=>t.replace(/^\s*(\d+[.)]|[-•])\s*/,'').trim()).filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join('')}</ol><small>Toca un paso para tacharlo.</small></details>`:''}
   <div class="row"><a class="btn go gm" target="_blank" rel="noopener" href="${searchUrl(p.n,p.people)}">Buscar receta</a>
   ${rating}</div>${linkButtons(p)}</article>`}
