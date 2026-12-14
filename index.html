@@ -12,7 +12,7 @@
 <style>
 :root{color-scheme:dark;--bg:#1d1b23;--card:#282530;--line:#3a3644;--text:#e6e2ea;--mute:#a39dad;--d:#b7a4d9;--a:#a9c9ad;--j:#c59598}
 body.ruinas{--bg:#19181a;--card:#232124;--line:#38343a;--d:#b4b0b5;--a:#c08689}
-body.recetas{color-scheme:light;--bg:#d3e6d1;--card:#e8f2e6;--line:#aac6a8;--text:#26312a;--mute:#4f6154;--d:#86aed3;--a:#e5a674}
+body.recetas{--bg:#1b211d;--card:#252d27;--line:#38443b;--d:#93b8d9;--a:#e6b088}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.45 Quicksand,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 main{max-width:760px;margin:auto;padding:16px}
@@ -49,8 +49,7 @@ h1{display:inline-block;background:linear-gradient(90deg,var(--d),var(--a));-web
 main::before{content:"";display:block;height:4px;border-radius:4px;margin-bottom:10px;background:linear-gradient(90deg,var(--d),var(--a))}
 button[aria-pressed=true]{border-color:transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,var(--d),var(--a)) border-box;border-width:2px}
 summary{color:color-mix(in srgb,var(--d) 50%,var(--a))}
-.recetas h1{background-image:linear-gradient(90deg,#2f5f8a,#9a521f)}
-.recetas summary{color:var(--text)}
+#links{display:grid;gap:8px}
 </style>
 </head>
 <body>
@@ -63,6 +62,7 @@ summary{color:color-mix(in srgb,var(--d) 50%,var(--a))}
  <div class="row" id="space"></div>
  <div class="row" id="filters"></div>
  <div class="row"><select id="show" aria-label="Filtrar"></select><select id="sort" aria-label="Ordenar"></select></div>
+ <div class="row" id="region"><select id="ccaa" aria-label="Comunidad autónoma"></select><select id="prov" aria-label="Provincia"></select></div>
  <div id="map"></div>
  <details id="add"><summary>Añadir sitio</summary><form id="form"></form></details>
  <div id="list"></div>

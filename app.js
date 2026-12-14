@@ -13,9 +13,43 @@ const fb=initializeApp({
 const auth=getAuth(fb);
 const db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
-const SPACES={pareja:{name:'Viajes',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
+const SPACES={pareja:{name:'Nosotros',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
  ruinas:{name:'Ruinas',who:['D','A'],lists:['Industrial','Pueblos','Sanidad','Otros']},
  recetas:{name:'Recetas',who:['D','A'],lists:['Entrantes','Principales','Postres','Otros']}};
+// código de provincia: nombre y comunidad
+const PROV={},CCAA={AN:['Andalucía','AL:Almería,CA:Cádiz,CO:Córdoba,GR:Granada,H:Huelva,J:Jaén,MA:Málaga,SE:Sevilla'],AR:['Aragón','HU:Huesca,TE:Teruel,Z:Zaragoza'],AS:['Asturias','O:Asturias'],IB:['Baleares','PM:Baleares'],CN:['Canarias','GC:Las Palmas,TF:Santa Cruz de Tenerife'],CB:['Cantabria','S:Cantabria'],CL:['Castilla y León','AV:Ávila,BU:Burgos,LE:León,P:Palencia,SA:Salamanca,SG:Segovia,SO:Soria,VA:Valladolid,ZA:Zamora'],CM:['Castilla-La Mancha','AB:Albacete,CR:Ciudad Real,CU:Cuenca,GU:Guadalajara,TO:Toledo'],CT:['Cataluña','B:Barcelona,GI:Girona,L:Lleida,T:Tarragona'],VC:['Comunidad Valenciana','A:Alicante,CS:Castellón,V:Valencia'],EX:['Extremadura','BA:Badajoz,CC:Cáceres'],GA:['Galicia','C:A Coruña,LU:Lugo,OR:Ourense,PO:Pontevedra'],MD:['Madrid','M:Madrid'],MC:['Murcia','MU:Murcia'],NC:['Navarra','NA:Navarra'],PV:['País Vasco','VI:Álava,SS:Gipuzkoa,BI:Bizkaia'],RI:['La Rioja','LO:La Rioja'],CE:['Ceuta','CE:Ceuta'],ML:['Melilla','ML:Melilla']};
+for(const [c,[,l]] of Object.entries(CCAA))for(const x of l.split(',')){const [k,n]=x.split(':');PROV[k]={n,c}}
+const provOptions=(sel,c,first)=>`<option value="">${first}</option>`+Object.entries(PROV).filter(([,v])=>!c||v.c==c).sort((a,b)=>a[1].n.localeCompare(b[1].n,'es')).map(([k,v])=>`<option value="${k}" ${k==sel?'selected':''}>${v.n}</option>`).join('');
+const tried=new Set();let queue=Promise.resolve();
+function locate(space,p){
+ if(space=='recetas'||p.prov||p.lat==null||!inSpain(p)||tried.has(p.id+p.lat+p.lon))return;
+ tried.add(p.id+p.lat+p.lon);
+ // Nominatim admite como mucho una consulta por segundo
+ queue=queue.then(async()=>{
+  await new Promise(ok=>setTimeout(ok,1100));
+  const a=(await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat=${p.lat}&lon=${p.lon}`)).json()).address||{};
+  const c=(a['ISO3166-2-lvl4']||'').slice(3),six=(a['ISO3166-2-lvl6']||'').slice(3);
+  const only=CCAA[c]&&!CCAA[c][1].includes(',')?CCAA[c][1].split(':')[0]:'';
+  const prov=a.country_code=='es'?(PROV[six]?six:only):'';
+  if(prov)await updateDoc(ref(p.id,space),{prov});
+ }).catch(()=>{});
+}
+// parecido entre nombres aunque se escriban distinto
+const STOP=new Set('el la los las un una de del en y a'.split(' '));
+const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&!STOP.has(w)).join(' ');
+const pairs=t=>{t=t.replace(/ /g,'');const l=[];for(let i=0;i<t.length-1;i++)l.push(t.slice(i,i+2));return l};
+function similar(x,y){
+ const a=norm(x),b=norm(y);if(!a||!b)return false;
+ if(a==b||(Math.min(a.length,b.length)>=5&&(a.includes(b)||b.includes(a))))return true;
+ const A=pairs(a),B=pairs(b),n=A.length+B.length;let hit=0;
+ for(const g of A){const i=B.indexOf(g);if(i>=0){hit++;B.splice(i,1)}}
+ return n>0&&2*hit/n>=.72;
+}
+const near=(a,b)=>a.lat!=null&&b.lat!=null&&Math.hypot(a.lat-b.lat,(a.lon-b.lon)*Math.cos(a.lat*Math.PI/180))*111<.1;
+const linksOf=p=>(p.links||(p.link?[p.link]:[])).filter(web).slice(0,5);
+const linkButtons=p=>linksOf(p).length?`<div class="row">${linksOf(p).map(u=>`<a class="btn" target="_blank" rel="noopener" href="${esc(u)}">🔗 ${esc(u.replace(/^https?:\/\/(www\.)?/i,'').split('/')[0])}</a>`).join('')}</div>`:'';
+const linkInput=(v='')=>`<input name="link" type="url" value="${esc(v)}" placeholder="Enlace (https://…)">`;
+const linkBox=()=>`<div id="links">${linkInput()}</div><button type="button" id="more">+ Otro enlace</button>`;
 const web=u=>/^https?:\/\//i.test(u||'');
 const searchUrl=(n,num)=>'https://www.google.com/search?q='+encodeURIComponent(`receta ${n} para ${num||2} personas`);
 async function photo(n){
@@ -26,7 +60,7 @@ async function photo(n){
 const STATES=['Pendiente','Nos ha gustado, repetiremos','Nos ha gustado, pero no repetiremos','No nos ha gustado'];
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let data={},denied={},unsubs=[],me=null,S={space:'pareja',zone:'España',cat:'Todas',show:'todos',sort:'recientes'},pin=null,editing=null,here=null;
+let data={},denied={},unsubs=[],me=null,S={space:'pareja',zone:'España',cat:'Todas',show:'todos',sort:'recientes',ccaa:'',prov:''},pin=null,editing=null,here=null;
 const TAGS=['','Repetiremos','Gustó, sin repetir','No nos gustó'];
 const SHOW={todos:['Todos',()=>true],pend:['Pendientes',p=>!p.st],vis:['Visitados',p=>p.st>0],gusta:['Nos han gustado',p=>p.st==1||p.st==2],rep:['Para repetir',p=>p.st==1],no:['No nos gustaron',p=>p.st==3]};
 const SORT={recientes:'Más recientes',az:'Alfabético',cerca:'Cercanía',nota:'Mejor valorados'};
@@ -59,7 +93,7 @@ function setPin(lat,lon){
 map.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));
 
 const inSpain=p=>(p.lat>35.5&&p.lat<44&&p.lon>-9.6&&p.lon<4.5)||(p.lat>27&&p.lat<29.5&&p.lon>-18.5&&p.lon<-13);
-const visible=()=>(data[S.space]||[]).filter(p=>(S.cat=='Todas'||p.c==S.cat)&&(p.lat==null||inSpain(p)==(S.zone=='España'))&&SHOW[S.show][1](p)).sort(ORDER[S.sort]);
+const visible=()=>(data[S.space]||[]).filter(p=>(S.cat=='Todas'||p.c==S.cat)&&(p.lat==null||inSpain(p)==(S.zone=='España'))&&SHOW[S.show][1](p)&&(S.space=='recetas'||S.zone!='España'||((!S.ccaa||PROV[p.prov]?.c==S.ccaa)&&(!S.prov||p.prov==S.prov)))).sort(ORDER[S.sort]);
 const chip=(k,v,t=v)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${t}</button>`;
 
 function render(){
@@ -76,6 +110,10 @@ function render(){
  $('#filters').innerHTML=(food?'':['España','Internacional'].map(z=>chip('zone',z)).join(''))+['Todas',...SPACES[S.space].lists].map(c=>chip('cat',c)).join('');
  $('#show').innerHTML=opts(SHOW,S.show);$('#sort').innerHTML=opts(SORT,S.sort);
  if(food){$('#sort option[value=cerca]').remove();$('#show option[value=vis]').textContent='Hechas';$('#show option[value=pend]').textContent='Por hacer'}
+ $('#region').hidden=food||S.zone!='España';
+ $('#ccaa').innerHTML='<option value="">Toda España</option>'+Object.entries(CCAA).map(([k,v])=>`<option value="${k}" ${k==S.ccaa?'selected':''}>${v[0]}</option>`).join('');
+ $('#prov').innerHTML=provOptions(S.prov,S.ccaa,'Todas las provincias');
+ for(const p of data[S.space])locate(S.space,p);
  map.invalidateSize();marks.clearLayers();
  const items=visible(),r=S.space=='ruinas';
  for(const p of items)if(p.lat!=null)L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin v'+(+p.st||0),html:icon(p.who),iconSize:[30,30]})}).bindPopup(esc(p.n)).addTo(marks);
@@ -86,15 +124,15 @@ function render(){
   ${web(img)?`<img class="photo" src="${esc(img)}" alt="${esc(p.n)}" loading="lazy">`:''}<p>${esc(p.note)}</p>
   ${p.ing?`<details><summary>Ingredientes</summary><p class="ing">${esc(p.ing)}</p></details>`:''}
   <div class="row"><a class="btn go gm" target="_blank" rel="noopener" href="${searchUrl(p.n,p.people)}">Buscar receta</a>
-  ${web(p.link)?`<a class="btn go wz" target="_blank" rel="noopener" href="${esc(p.link)}">Nuestra receta</a>`:''}${rating}</div></article>`}
+  ${rating}</div>${linkButtons(p)}</article>`}
   const q=encodeURIComponent(p.lat!=null?p.lat+','+p.lon:p.n);
-  return `<article class="v${+p.st||0}" style="--w:var(--${p.who.toLowerCase()})"><div class="badge">${icon(p.who)}</div><h2>${esc(p.n)}</h2><small>${esc(p.c)}</small>${p.st?` <span class="tag">✓ ${TAGS[p.st]||'Visitado'}</span>`:''}<p>${esc(p.note)}</p>
+  return `<article class="v${+p.st||0}" style="--w:var(--${p.who.toLowerCase()})"><div class="badge">${icon(p.who)}</div><h2>${esc(p.n)}</h2><small>${esc(p.c)}${PROV[p.prov]?' · '+PROV[p.prov].n:''}</small>${p.st?` <span class="tag">✓ ${TAGS[p.st]||'Visitado'}</span>`:''}<p>${esc(p.note)}</p>
   ${r?`<p><small>Acceso: ${esc(p.acc)||'sin datos'}<br>Peligros: ${esc(p.risk)||'sin datos'}<br>Última visita: ${esc(p.last)||'ninguna'}</small></p>`:''}
   <div class="row"><a class="btn go gm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">Maps</a>
   <a class="btn go wz" target="_blank" rel="noopener" href="https://waze.com/ul?${p.lat!=null?'ll':'q'}=${q}&navigate=yes">Waze</a>
   <select data-id="${esc(p.id)}" aria-label="Estado">${STATES.map((t,i)=>`<option value="${i}" ${p.st==i?'selected':''}>${t}</option>`).join('')}</select>
   <button data-edit="${esc(p.id)}">Editar</button>
-  <button data-del="${esc(p.id)}">Quitar</button></div></article>`};
+  <button data-del="${esc(p.id)}">Quitar</button></div>${linkButtons(p)}</article>`};
  const group=(title,l)=>l.length?`<h3>${title} (${l.length})</h3>${l.map(card).join('')}`:'';
  $('#list').innerHTML=group(food?'Por hacer':'Pendientes',items.filter(p=>!p.st))+group(food?'Hechas':'Visitados',items.filter(p=>p.st>0))||'<p>No hay nada con estos filtros.</p>';
 }
@@ -114,7 +152,7 @@ function form(){
  <label>Personas <input name="people" type="number" min="1" max="30" value="2"></label>
  <input name="note" maxlength="500" placeholder="Nota">
  <textarea name="ing" rows="6" maxlength="3000" placeholder="Ingredientes, uno por línea"></textarea>
- <input name="link" type="url" placeholder="Enlace a la receta que os guste">
+ ${linkBox()}
  <input name="img" type="url" placeholder="Enlace a otra foto (opcional)">
  <button>Guardar receta</button><button type="button" id="cancel" hidden>Cancelar</button>`;return}
  $('#form').innerHTML=who+`
@@ -124,15 +162,16 @@ function form(){
  <input name="note" maxlength="500" placeholder="Nota">
  <input name="pos" placeholder="Coordenadas, o toca el mapa">
  ${r?'<input name="acc" placeholder="Acceso"><input name="risk" placeholder="Peligros"><label>Última visita <input name="last" type="date"></label>':''}
- <button>Guardar sitio</button><button type="button" id="cancel" hidden>Cancelar</button>`;
+ <select name="prov" aria-label="Provincia">${provOptions('','','Provincia: automática')}</select>${linkBox()}<button>Guardar sitio</button><button type="button" id="cancel" hidden>Cancelar</button>`;
 }
 function edit(id){
  const p=data[S.space].find(x=>x.id==id);if(!p)return;
  form();editing=id;
  const f=$('#form');
- for(const k of ['n','c','note','acc','risk','last','who','people','ing','link','img'])if(f.elements[k])f.elements[k].value=p[k]||'';
+ for(const k of ['n','c','note','acc','risk','last','who','people','ing','img','prov'])if(f.elements[k])f.elements[k].value=p[k]||'';
  if(f.elements.pos)f.pos.value=p.lat!=null?p.lat+', '+p.lon:'';
  f.querySelector('.who summary').innerHTML=icon(p.who);
+ if(linksOf(p).length)$('#links').innerHTML=linksOf(p).map(linkInput).join('');
  $('#add summary').textContent=S.space=='recetas'?'Editar receta':'Editar sitio';$('#cancel').hidden=false;
  $('#add').open=true;$('#add').scrollIntoView({behavior:'smooth'});
 }
@@ -146,6 +185,7 @@ addEventListener('click',async e=>{
  if(d.who){$('#form').who.value=d.who;const m=b.closest('details');m.querySelector('summary').innerHTML=icon(d.who);m.open=false}
  if(d.pick){me=d.pick;setDoc(doc(db,'users',auth.currentUser.uid),{who:me}).catch(fail);$('#first').hidden=true;listen()}
  if(d.edit)edit(d.edit);
+ if(b.id=='more'&&$('#links').children.length<5)$('#links').insertAdjacentHTML('beforeend',linkInput());
  if(b.id=='cancel'){if(pin)pin.remove();$('#add').open=false;form()}
  if(d.del&&confirm('¿Quitar este sitio?'))deleteDoc(ref(d.del)).catch(fail);
  if(b.id=='find'){
@@ -163,13 +203,19 @@ $('#form').addEventListener('submit',e=>{
  const f=Object.fromEntries(new FormData(e.target));
  const m=(f.pos||'').match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
  if(f.pos&&!m)return alert('Escribe las coordenadas como 40.41, -3.69');
- delete f.pos;
- const p={...f,lat:m?+m[1]:null,lon:m?+m[2]:null};
+ delete f.pos;delete f.link;
+ const links=new FormData(e.target).getAll('link').map(u=>u.trim()).filter(web).slice(0,5);
+ const p={...f,links,link:'',lat:m?+m[1]:null,lon:m?+m[2]:null};
+ const old=(data[S.space]||[]).find(x=>x.id==editing);
+ // si cambian las coordenadas, la provincia anterior ya no vale
+ if(old&&(old.lat!=p.lat||old.lon!=p.lon)&&p.prov==old.prov)p.prov='';
+ const twin=(data[S.space]||[]).find(x=>x.id!=editing&&(similar(x.n,p.n)||near(x,p)));
+ if(twin&&(!old||old.n!=p.n)&&!confirm(`Ya existe algo parecido: «${twin.n}» (${twin.c}). ¿Guardar de todas formas?`))return;
  const target=editing?ref(editing):doc(collection(db,'spaces',S.space,'places'));
  if(editing)updateDoc(target,p).catch(fail);
  else setDoc(target,{...p,st:0,t:Date.now()}).catch(fail);
  if(S.space=='recetas'&&!p.img)photo(p.n).then(auto=>updateDoc(target,{auto})).catch(()=>{});
- S.show='todos';
+ S.show='todos';S.ccaa=S.prov='';
  if(m)S.zone=inSpain(p)?'España':'Internacional';
  S.cat='Todas';if(pin)pin.remove();$('#add').open=false;form();render();fit();
 });
@@ -180,6 +226,8 @@ $('#sort').onchange=e=>{
  navigator.geolocation.getCurrentPosition(g=>{here=[g.coords.latitude,g.coords.longitude];S.sort=v;render()},
   ()=>{alert('Para ordenar por cercanía hay que permitir la ubicación.');render()});
 };
+$('#ccaa').onchange=e=>{S.ccaa=e.target.value;S.prov='';render();fit()};
+$('#prov').onchange=e=>{S.prov=e.target.value;render();fit()};
 $('#export').onclick=()=>{
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
@@ -216,3 +264,4 @@ onAuthStateChanged(auth,async u=>{
  $('#first').insertAdjacentHTML('beforeend',['D','A'].map(w=>`<button class="pick" data-pick="${w}">${icon(w)}</button>`).join(''));
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+
