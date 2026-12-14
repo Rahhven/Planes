@@ -61,6 +61,7 @@ dialog::backdrop{background:#000a}dialog .row{justify-content:flex-end;margin:0}
 #zone button{flex:1;border:0;border-radius:30px;background:none;font-weight:700}
 #zone button[aria-pressed=true]{color:#1d1b23;background:linear-gradient(90deg,var(--d),var(--a))}
 #filters button{font-size:13px;border-radius:20px;padding:4px 12px}
+.steps{padding-left:24px}.steps li{margin:8px 0;cursor:pointer}.steps li.done{text-decoration:line-through;opacity:.5}
 </style>
 </head>
 <body>
@@ -75,6 +76,7 @@ dialog::backdrop{background:#000a}dialog .row{justify-content:flex-end;margin:0}
  <div class="row" id="filters"></div>
  <div class="row"><select id="show" aria-label="Filtrar"></select><select id="sort" aria-label="Ordenar"></select></div>
  <div class="row" id="region"><select id="ccaa" aria-label="Comunidad autónoma"></select><select id="prov" aria-label="Provincia"></select></div>
+ <div class="row" id="world"><select id="cont" aria-label="Continente"></select><select id="pais" aria-label="País"></select></div>
  <div id="map"></div>
  <details id="add"><summary>Añadir sitio</summary><form id="form"></form></details>
  <div id="list"></div>
