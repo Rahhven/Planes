@@ -13,7 +13,7 @@ const fb=initializeApp({
 const auth=getAuth(fb);
 const db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
-const SPACES={pareja:{name:'Nosotros',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
+const SPACES={pareja:{name:'Viajes',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
  ruinas:{name:'Ruinas',who:['D','A'],lists:['Industrial','Pueblos','Sanidad','Otros']},
  recetas:{name:'Recetas',who:['D','A'],lists:['Entrantes','Principales','Postres','Otros']}};
 // código de provincia: nombre y comunidad
@@ -119,7 +119,7 @@ function render(){
  for(const p of items)if(p.lat!=null)L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin v'+(+p.st||0),html:icon(p.who),iconSize:[30,30]})}).bindPopup(esc(p.n)).addTo(marks);
  const card=p=>{
   const rating=`<select data-id="${esc(p.id)}" aria-label="Estado">${STATES.map((t,i)=>`<option value="${i}" ${p.st==i?'selected':''}>${food&&!i?'Por hacer':t}</option>`).join('')}</select>
-  <button data-edit="${esc(p.id)}">Editar</button> <button data-del="${esc(p.id)}">Quitar</button>`;
+  <button data-edit="${esc(p.id)}">Editar</button> <button class="trash" data-del="${esc(p.id)}" aria-label="Quitar" title="Quitar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg></button>`;
   if(food){const img=p.img||p.auto;return `<article class="v${+p.st||0}" style="--w:var(--${p.who.toLowerCase()})"><div class="badge">${icon(p.who)}</div><h2>${esc(p.n)}</h2><small>${esc(p.c)} · ${+p.people||2} personas</small>${p.st?` <span class="tag">✓ ${TAGS[p.st]}</span>`:''}
   ${web(img)?`<img class="photo" src="${esc(img)}" alt="${esc(p.n)}" loading="lazy">`:''}<p>${esc(p.note)}</p>
   ${p.ing?`<details><summary>Ingredientes</summary><p class="ing">${esc(p.ing)}</p></details>`:''}
@@ -132,7 +132,7 @@ function render(){
   <a class="btn go wz" target="_blank" rel="noopener" href="https://waze.com/ul?${p.lat!=null?'ll':'q'}=${q}&navigate=yes">Waze</a>
   <select data-id="${esc(p.id)}" aria-label="Estado">${STATES.map((t,i)=>`<option value="${i}" ${p.st==i?'selected':''}>${t}</option>`).join('')}</select>
   <button data-edit="${esc(p.id)}">Editar</button>
-  <button data-del="${esc(p.id)}">Quitar</button></div>${linkButtons(p)}</article>`};
+  <button class="trash" data-del="${esc(p.id)}" aria-label="Quitar" title="Quitar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg></button></div>${linkButtons(p)}</article>`};
  const group=(title,l)=>l.length?`<h3>${title} (${l.length})</h3>${l.map(card).join('')}`:'';
  $('#list').innerHTML=group(food?'Por hacer':'Pendientes',items.filter(p=>!p.st))+group(food?'Hechas':'Visitados',items.filter(p=>p.st>0))||'<p>No hay nada con estos filtros.</p>';
 }
@@ -175,6 +175,13 @@ function edit(id){
  $('#add summary').textContent=S.space=='recetas'?'Editar receta':'Editar sitio';$('#cancel').hidden=false;
  $('#add').open=true;$('#add').scrollIntoView({behavior:'smooth'});
 }
+function askDelete(id){
+ const space=S.space,box=$('#confirm'),p=data[space].find(x=>x.id==id);if(!p)return;
+ $('#confirm p').textContent=`¿Seguro que quieres quitar «${p.n}»? No se puede deshacer.`;
+ box.returnValue='';
+ box.onclose=()=>{if(box.returnValue=='si')deleteDoc(ref(id,space)).catch(fail)};
+ box.showModal();
+}
 const fail=e=>alert('No se ha podido guardar: '+e.message);
 const ref=(id,s=S.space)=>doc(db,'spaces',s,'places',id);
 
@@ -187,7 +194,7 @@ addEventListener('click',async e=>{
  if(d.edit)edit(d.edit);
  if(b.id=='more'&&$('#links').children.length<5)$('#links').insertAdjacentHTML('beforeend',linkInput());
  if(b.id=='cancel'){if(pin)pin.remove();$('#add').open=false;form()}
- if(d.del&&confirm('¿Quitar este sitio?'))deleteDoc(ref(d.del)).catch(fail);
+ if(d.del)askDelete(d.del);
  if(b.id=='find'){
   const q=$('#form').n.value.trim();if(!q)return;
   try{

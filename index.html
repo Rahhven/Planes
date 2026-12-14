@@ -50,6 +50,10 @@ main::before{content:"";display:block;height:4px;border-radius:4px;margin-bottom
 button[aria-pressed=true]{border-color:transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,var(--d),var(--a)) border-box;border-width:2px}
 summary{color:color-mix(in srgb,var(--d) 50%,var(--a))}
 #links{display:grid;gap:8px}
+.trash{margin-left:auto;padding:6px 8px;display:inline-flex;color:var(--mute);background:none}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;max-width:min(340px,90vw)}
+dialog::backdrop{background:#000a}dialog .row{justify-content:flex-end;margin:0}
+.danger{border-color:#db9393;color:#db9393}
 </style>
 </head>
 <body>
@@ -73,6 +77,7 @@ summary{color:color-mix(in srgb,var(--d) 50%,var(--a))}
  </div>
 </div>
 </main>
+<dialog id="confirm"><p></p><form method="dialog" class="row"><button value="no" autofocus>Cancelar</button><button value="si" class="danger">Sí, quitar</button></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script type="module" src="app.js"></script>
 </body>
