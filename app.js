@@ -261,6 +261,12 @@ async function lookup(title){
 }
 const mini=p=>`<span class="mini-ic">${icon(p.who)}</span>`;
 const TRASH='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg>';
+// enlace que abre Google Calendar con el evento ya rellenado (dura 1 hora)
+function gcal(p){
+ const f=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'00';
+ const a=new Date(p.when);if(isNaN(a))return'#';
+ return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(p.n)}&dates=${f(a)}/${f(new Date(a.getTime()+36e5))}&ctz=Europe/Madrid`;
+}
 function renderPlanes(){
  const pl=S.pview=='planes';
  $('#planform').hidden=!pl;$('#filmform').hidden=pl;
@@ -272,7 +278,7 @@ function renderPlanes(){
   h=`<div class="row">${chip('pf','pend','Pendientes')}${chip('pf','hechas','Hechos')}${chip('pf','todas','Todos')}</div>`
    +(list.map(p=>`<article class="${p.done?'done':''}" style="--w:var(--${p.who.toLowerCase()})"><div class="prow">${mini(p)}<input type="checkbox" data-field="done" data-pid="${esc(p.id)}" ${p.done?'checked':''} aria-label="Hecho">
    <textarea class="pname" rows="1" data-field="n" data-pid="${esc(p.id)}" maxlength="120" aria-label="Plan">${esc(p.n)}</textarea></div>
-   <div class="prow dates"><input type="datetime-local" class="${!p.done&&p.when&&new Date(p.when).getTime()<now?'late':''}" data-field="when" data-pid="${esc(p.id)}" value="${esc(p.when||'')}" aria-label="Fecha y hora">
+   <div class="prow dates"><input type="datetime-local" class="${!p.done&&p.when&&new Date(p.when).getTime()<now?'late':''}" data-field="when" data-pid="${esc(p.id)}" value="${esc(p.when||'')}" aria-label="Fecha y hora">${p.when?`<a class="btn" target="_blank" rel="noopener" href="${gcal(p)}">📅 Calendario</a>`:''}
    <button class="trash" data-pdel="${esc(p.id)}" aria-label="Quitar">${TRASH}</button></div></article>`).join('')||'<p>No hay planes aquí.</p>');
  }else{
   const f=S.ff;
