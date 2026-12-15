@@ -13,7 +13,7 @@ const fb=initializeApp({
 const auth=getAuth(fb);
 const db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
-const SPACES={pareja:{name:'Viajes',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
+const SPACES={planes:{name:'Planes',who:['D','A'],lists:[]},pareja:{name:'Viajes',who:['D','A'],lists:['Comida','Rutas','Museos','Turismo','Otros']},
  ruinas:{name:'Ruinas',who:['D','A'],lists:['Industrial','Pueblos','Sanidad','Otros']},
  recetas:{name:'Recetas',who:['D','A'],lists:['Entrantes','Principales','Postres','Otros']}};
 // código de provincia: nombre y comunidad
@@ -67,7 +67,7 @@ async function photo(n){
 const STATES=['Pendiente','Nos ha gustado, repetiremos','Nos ha gustado, pero no repetiremos','No nos ha gustado'];
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let data={},denied={},unsubs=[],me=null,S={space:'pareja',zone:'España',cat:'Todas',show:'todos',sort:'recientes',ccaa:'',prov:'',cont:'',pais:'',view:'recetas'},pin=null,editing=null,here=null;
+let data={},denied={},unsubs=[],me=null,S={space:'planes',zone:'España',cat:'Todas',show:'todos',sort:'recientes',ccaa:'',prov:'',cont:'',pais:'',view:'recetas',pview:'planes',pf:'pend',ff:'ver',group:'genero'},pin=null,editing=null,here=null;
 const TAGS=['','Repetiremos','Gustó, sin repetir','No nos gustó'];
 const SHOW={todos:['Todos',()=>true],pend:['Pendientes',p=>!p.st],vis:['Visitados',p=>p.st>0],gusta:['Nos han gustado',p=>p.st==1||p.st==2],rep:['Para repetir',p=>p.st==1],no:['No nos gustaron',p=>p.st==3]};
 const SORT={recientes:'Más recientes',az:'Alfabético',cerca:'Cercanía',nota:'Mejor valorados'};
@@ -78,8 +78,15 @@ const opts=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${k}" ${k==se
 
 function icon(w){
  const ruins=S.space=='ruinas';
+ if(S.space=='planes'){
+  const film=S.pview=='pelis';
+  const art=film?(w=='D'?'<rect x="3" y="13" width="26" height="16" rx="2"/><path d="M3 11l2-7 24 4-1.5 7z"/><path d="M10 5.2l-2 7M17 6.5l-2 7M24 7.8l-2 7" stroke="#1d1b23" stroke-width="2"/>':'<circle cx="9" cy="11" r="4.5"/><circle cx="16" cy="8" r="4.5"/><circle cx="23" cy="11" r="4.5"/><path d="M6 14h20l-2.5 16h-15z"/>')
+   :(w=='D'?'<rect x="4" y="6" width="24" height="23" rx="3"/><path d="M10 3v6M22 3v6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M4 13h24" stroke="#1d1b23" stroke-width="1.5"/>':'<circle cx="16" cy="16" r="13"/><path d="M16 5v3M16 24v3M5 16h3M24 16h3" stroke="#1d1b23" stroke-width="1.6"/>');
+  const y=film?(w=='D'?26:26):(w=='D'?26:20);
+  return `<svg viewBox="0 0 32 32" style="color:var(--${w.toLowerCase()})" fill="currentColor" aria-label="${w}">${art}<text x="16" y="${y}" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1b23">${w}</text></svg>`;
+ }
  const ant='<circle cx="16" cy="6" r="3.5"/><circle cx="16" cy="12" r="3"/><circle cx="16" cy="21" r="8.5"/><path d="M14 3L10 1M18 3l4-2M13 12L5 9M19 12l8-3M9 19l-6 2M23 19l6 2M11 27l-4 4M21 27l4 4" stroke="currentColor" stroke-width="1.5" fill="none"/>';
- const poppy='<circle cx="16" cy="9" r="8"/><circle cx="23" cy="16" r="8"/><circle cx="16" cy="23" r="8"/><circle cx="9" cy="16" r="8"/>';
+ const poppy='<circle cx="7" cy="9" r="5"/><circle cx="25" cy="9" r="5"/><circle cx="16" cy="19" r="11.5"/><circle cx="7" cy="9" r="2.3" fill="#1d1b23" opacity=".35"/><circle cx="25" cy="9" r="2.3" fill="#1d1b23" opacity=".35"/><ellipse cx="16" cy="25.5" rx="4" ry="3" fill="#1d1b23" opacity=".35"/>';
  const wolf='<path d="M5 2l8 7h6l8-7 1 13 3 5-7 3-4 9h-8l-4-9-7-3 3-5z"/>';
  const bat='<path d="M11 12V3l5 5 5-5v9q6-5 11-3-3 3-2 10-4-4-7 0-3-3-7 4-4-7-7-4-3-4-7 0 1-7-2-10 5-2 11 3z"/><circle cx="16" cy="16" r="7.5"/>';
  const art=w=='D'?(ruins?wolf:ant):(ruins?bat:poppy);
@@ -115,11 +122,13 @@ function render(){
  const food=S.space=='recetas';
  $('#space').innerHTML=Object.keys(SPACES).filter(s=>data[s]).map(s=>chip('space',s,SPACES[s].name)).join('');
  $('#zone').hidden=false;
- $('#zone').innerHTML=food?chip('view','recetas','Recetas')+chip('view','compra','🛒 Lista de la compra'):['España','Internacional'].map(z=>chip('zone',z)).join('');
+ $('#zone').innerHTML=S.space=='planes'?chip('pview','planes','Planes')+chip('pview','pelis','🎬 Películas y series'):food?chip('view','recetas','Recetas')+chip('view','compra','🛒 Lista de la compra'):['España','Internacional'].map(z=>chip('zone',z)).join('');
+ $('#planui').hidden=S.space!='planes';
  const shop=food&&S.view=='compra';
  document.body.classList.toggle('compra',shop);
  $('#buy').hidden=!shop;
  if(shop){renderShop();return}
+ if(S.space=='planes'){renderPlanes();return}
  $('#filters').innerHTML=['Todas',...SPACES[S.space].lists].map(c=>chip('cat',c)).join('');
  $('#show').innerHTML=opts(SHOW,S.show);$('#sort').innerHTML=opts(SORT,S.sort);
  if(food){$('#sort option[value=cerca]').remove();$('#show option[value=vis]').textContent='Hechas';$('#show option[value=pend]').textContent='Por hacer'}
@@ -160,13 +169,13 @@ function render(){
  $('#list').innerHTML=group(food?'Por hacer':'Pendientes',items.filter(p=>!p.st))+group(food?'Hechas':'Visitados',items.filter(p=>p.st>0))||'<p>No hay nada con estos filtros.</p>';
 }
 function fit(){
- if(S.space=='recetas')return;
+ if(S.space=='recetas'||S.space=='planes')return;
  const pts=visible().filter(p=>p.lat!=null).map(p=>[p.lat,p.lon]);
  if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:14});
  else map.setView(S.zone=='España'?[40,-3.7]:[30,0],S.zone=='España'?5:2);
 }
 function form(){
- editing=null;$('#add summary').textContent=S.space=='recetas'?'Añadir receta':'Añadir sitio';
+ editing=null;if(S.space=='planes')return;$('#add summary').textContent=S.space=='recetas'?'Añadir receta':'Añadir sitio';
  const s=SPACES[S.space],r=S.space=='ruinas',w=s.who.includes(me)?me:'D';
  const who=`<input type="hidden" name="who" value="${w}">
  <details class="who"><summary aria-label="Cambiar autor">${icon(w)}</summary>${s.who.map(x=>`<button type="button" data-who="${x}">${icon(x)}</button>`).join('')}</details>`;
@@ -224,12 +233,68 @@ function addRecipe(id){
  }
  S.view='compra';render();
 }
+// --- pestaña Planes: tareas con fecha y películas/series ---
+const W=()=>['D','A'].includes(me)?me:'D';
+const newRef=space=>doc(collection(db,'spaces',space,'places'));
+const pitems=k=>(data.planes||[]).filter(p=>p.kind==k);
+const cap=t=>t?t[0].toUpperCase()+t.slice(1):'';
+const tidy=g=>cap(String(g||'').replace(/^(película|pelicula|serie( de televisión)?|cine|programa de televisión)\s+(de |del )?(la |las |los )?/i,'').trim());
+const WD='https://www.wikidata.org/w/api.php?format=json&origin=*&';
+const SERIES=['Q5398426','Q1259759','Q63952888','Q117467246'],FILMS=['Q11424','Q202866','Q24862','Q24856'];
+const jget=async u=>(await fetch(WD+u)).json();
+// busca el título en Wikidata y devuelve tipo, género y estudio (si lo encuentra)
+async function lookup(title){
+ for(const lang of ['es','en']){
+  const ids=((await jget(`action=wbsearchentities&type=item&limit=7&language=${lang}&uselang=es&search=${encodeURIComponent(title)}`)).search||[]).map(x=>x.id);
+  if(!ids.length)continue;
+  const ents=(await jget(`action=wbgetentities&props=claims&ids=${ids.join('|')}`)).entities;
+  const val=(c,pr)=>(c[pr]||[]).map(v=>v.mainsnak?.datavalue?.value?.id).filter(Boolean);
+  const hit=ids.find(id=>val(ents[id].claims||{},'P31').some(q=>SERIES.includes(q)||FILMS.includes(q)))||ids.find(id=>(ents[id].claims||{}).P136&&(ents[id].claims||{}).P161);
+  if(!hit)continue;
+  const c=ents[hit].claims,genres=val(c,'P136').slice(0,2),studio=val(c,'P272')[0];
+  const need=[...genres,studio].filter(Boolean);
+  const lab=need.length?(await jget(`action=wbgetentities&props=labels&languages=es|en&ids=${need.join('|')}`)).entities:{};
+  const name=id=>lab[id]?.labels?.es?.value||lab[id]?.labels?.en?.value||'';
+  return{type:val(c,'P31').some(q=>SERIES.includes(q))?'Serie':'Película',genre:tidy(name(genres[0])),studio:studio?name(studio):''};
+ }
+ return null;
+}
+const mini=p=>`<span class="mini-ic">${icon(p.who)}</span>`;
+const TRASH='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg>';
+function renderPlanes(){
+ const pl=S.pview=='planes';
+ $('#planform').hidden=!pl;$('#filmform').hidden=pl;
+ let h='';
+ if(pl){
+  const f=S.pf,now=Date.now();
+  const list=pitems('plan').filter(p=>f=='todas'||(f=='pend'?!p.done:p.done))
+   .sort((a,b)=>!!a.done-!!b.done||(a.when?new Date(a.when).getTime():Infinity)-(b.when?new Date(b.when).getTime():Infinity)||(a.t||0)-(b.t||0));
+  h=`<div class="row">${chip('pf','pend','Pendientes')}${chip('pf','hechas','Hechos')}${chip('pf','todas','Todos')}</div>`
+   +(list.map(p=>`<article class="${p.done?'done':''}" style="--w:var(--${p.who.toLowerCase()})"><div class="prow">${mini(p)}<input type="checkbox" data-field="done" data-pid="${esc(p.id)}" ${p.done?'checked':''} aria-label="Hecho">
+   <input class="pname" data-field="n" data-pid="${esc(p.id)}" value="${esc(p.n)}" maxlength="120" aria-label="Plan">
+   <input type="datetime-local" class="${!p.done&&p.when&&new Date(p.when).getTime()<now?'late':''}" data-field="when" data-pid="${esc(p.id)}" value="${esc(p.when||'')}" aria-label="Fecha y hora">
+   <button class="trash" data-pdel="${esc(p.id)}" aria-label="Quitar">${TRASH}</button></div></article>`).join('')||'<p>No hay planes aquí.</p>');
+ }else{
+  const f=S.ff;
+  const list=pitems('peli').filter(p=>f=='todas'||(f=='ver'?!p.done:p.done));
+  const key=p=>(S.group=='genero'?p.genre:p.studio)||(S.group=='genero'?'Sin género':'Sin estudio');
+  const groups={};for(const p of list)(groups[key(p)]||=[]).push(p);
+  const names=Object.keys(groups).sort((a,b)=>(a.startsWith('Sin ')-b.startsWith('Sin '))||a.localeCompare(b,'es'));
+  h=`<div class="row">${chip('ff','ver','Por ver')}${chip('ff','vistas','Vistas')}${chip('ff','todas','Todas')}</div>
+  <div class="row"><small>Agrupar por</small>${chip('group','genero','Género')}${chip('group','estudio','Estudio')}</div>`
+   +(names.map(g=>`<h3>${esc(g)} (${groups[g].length})</h3>`+groups[g].sort((a,b)=>a.n.localeCompare(b.n,'es')).map(p=>`<article class="${p.done?'done':''}" style="--w:var(--${p.who.toLowerCase()})"><div class="prow">${mini(p)}<input type="checkbox" data-field="done" data-pid="${esc(p.id)}" ${p.done?'checked':''} aria-label="Vista">
+   <input class="pname" data-field="n" data-pid="${esc(p.id)}" value="${esc(p.n)}" maxlength="120" aria-label="Título"><span class="tag">${esc(p.type||'Película')}</span>
+   <button class="trash" data-pdel="${esc(p.id)}" aria-label="Quitar">${TRASH}</button></div>
+   <div class="row"><input class="mini" data-field="genre" data-pid="${esc(p.id)}" value="${esc(p.genre||'')}" placeholder="Género" maxlength="60"><input class="mini" data-field="studio" data-pid="${esc(p.id)}" value="${esc(p.studio||'')}" placeholder="Estudio" maxlength="60"></div></article>`).join('')).join('')||'<p>No hay nada aquí todavía.</p>');
+ }
+ $('#list').innerHTML=h;
+}
 function renderShop(){
  const all=items().sort((a,b)=>(a.t||0)-(b.t||0)),groups={};
  for(const x of all)(groups[x.from||'Otras cosas']||=[]).push(x);
  const left=all.filter(x=>!x.done).length;
  $('#list').innerHTML=all.length?`<p>Faltan <b>${left}</b> de ${all.length}. Tachad lo que ya tengáis.</p>`
-  +Object.entries(groups).map(([g,l])=>`<article style="--w:var(--a)"><h2>${esc(g)}</h2>${l.map(x=>`<label class="item ${x.done?'done':''}"><input type="checkbox" data-buy="${esc(x.id)}" ${x.done?'checked':''}> ${esc(x.n)}</label>`).join('')}</article>`).join('')
+  +Object.entries(groups).map(([g,l])=>`<article style="--w:var(--a)"><h2>${esc(g)}</h2><button class="trash corner" data-group="${esc(g)}" aria-label="Borrar esta lista" title="Borrar esta lista"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg></button>${l.map(x=>`<label class="item ${x.done?'done':''}"><input type="checkbox" data-buy="${esc(x.id)}" ${x.done?'checked':''}> ${esc(x.n)}</label>`).join('')}</article>`).join('')
   +'<div class="row"><button id="uncheck">Desmarcar todo</button><button id="clear" class="danger">Limpiar lista</button></div>'
   :'<p>La lista está vacía. Pulsad «A la compra» en una receta o añadid algo suelto.</p>';
 }
@@ -248,6 +313,8 @@ addEventListener('click',async e=>{
  if(b.id=='cancel'){if(pin)pin.remove();$('#add').open=false;form()}
  if(d.del)askDelete(d.del);
  if(d.shop)addRecipe(d.shop);
+ if(d.pdel){const id=d.pdel,p=(data.planes||[]).find(x=>x.id==id);if(p)ask(`¿Quitar «${p.n}»? No se puede deshacer.`,'Sí, quitar',()=>deleteDoc(ref(id,'planes')).catch(fail))}
+ if(d.group){const ids=items().filter(x=>(x.from||'Otras cosas')==d.group).map(x=>x.id);ask(`¿Borrar de la compra la lista «${d.group}»? La receta no se borra.`,'Sí, borrar',()=>ids.forEach(id=>deleteDoc(ref(id,'recetas')).catch(fail)))}
  if(b.id=='uncheck')for(const x of items().filter(x=>x.done))updateDoc(ref(x.id,'recetas'),{done:false}).catch(fail);
  if(b.id=='clear'){const ids=items().map(x=>x.id);ask('¿Vaciar toda la lista de la compra?','Sí, vaciar',()=>ids.forEach(id=>deleteDoc(ref(id,'recetas')).catch(fail)))}
  if(b.id=='find'){
@@ -259,7 +326,10 @@ addEventListener('click',async e=>{
   }catch{alert('Sin conexión para buscar. Toca el punto en el mapa.')}
  }
 });
-addEventListener('change',e=>{if(e.target.dataset.buy)updateDoc(ref(e.target.dataset.buy,'recetas'),{done:e.target.checked}).catch(fail);const id=e.target.dataset.id;if(id)updateDoc(ref(id),{st:+e.target.value}).catch(fail)});
+addEventListener('change',e=>{
+ const fl=e.target.dataset.field;
+ if(fl){const v=e.target.type=='checkbox'?e.target.checked:e.target.value.trim();if(fl!='n'||v)updateDoc(ref(e.target.dataset.pid,'planes'),{[fl]:fl=='genre'?cap(v):v}).catch(fail)}
+ if(e.target.dataset.buy)updateDoc(ref(e.target.dataset.buy,'recetas'),{done:e.target.checked}).catch(fail);const id=e.target.dataset.id;if(id)updateDoc(ref(id),{st:+e.target.value}).catch(fail)});
 $('#form').addEventListener('submit',e=>{
  e.preventDefault();
  const f=Object.fromEntries(new FormData(e.target));
@@ -293,6 +363,18 @@ $('#ccaa').onchange=e=>{S.ccaa=e.target.value;S.prov='';render();fit()};
 $('#prov').onchange=e=>{S.prov=e.target.value;render();fit()};
 $('#cont').onchange=e=>{S.cont=e.target.value;S.pais='';render();fit()};
 $('#pais').onchange=e=>{S.pais=e.target.value;render();fit()};
+$('#planform').onsubmit=e=>{
+ e.preventDefault();const f=e.target,n=f.n.value.trim();if(!n)return;
+ setDoc(newRef('planes'),{kind:'plan',n,when:f.when.value,done:false,who:W(),t:Date.now()}).catch(fail);f.reset();
+};
+$('#filmform').onsubmit=e=>{
+ e.preventDefault();const f=e.target,n=f.n.value.trim();if(!n)return;
+ const genre=cap(f.genre.value.trim()),studio=f.studio.value.trim(),r=newRef('planes');
+ setDoc(r,{kind:'peli',n,genre,studio,type:'',done:false,who:W(),t:Date.now()}).catch(fail);
+ // género y estudio automáticos, salvo lo que hayáis escrito vosotros
+ lookup(n).then(m=>{if(!m)return;const u={type:m.type};if(!genre)u.genre=m.genre;if(!studio)u.studio=m.studio;return updateDoc(r,u)}).catch(()=>{});
+ f.reset();
+};
 $('#buy').onsubmit=e=>{e.preventDefault();const n=e.target.item.value.trim();if(n)buy('c_x_'+Date.now(),n,'');e.target.reset()};
 $('#export').onclick=()=>{
  const a=document.createElement('a');
