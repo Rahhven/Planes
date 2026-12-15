@@ -233,6 +233,55 @@ function addRecipe(id){
  }
  S.view='compra';render();
 }
+// --- corazón diario: un mensaje del otro, una vez al día ---
+const LOVE=['Te quiero. Solo quería que lo supieras hoy también.','Eres mi plan favorito.','Eres insoportable, y aun así te elegiría mil veces.','Hoy no hay nada que organizar: solo que te quiero.','Contigo hasta lo desastroso sale bien.','Eres mi sitio favorito, sin necesidad de mapa.','Si hubiera una lista de cosas buenas, tú serías la primera.','Gracias por estar. Te quiero.','Hoy pienso en ti, y eso ya es un buen plan.','Eres mi hogar vaya donde vaya.','Tú y yo, siempre. Aunque se nos olvide la compra.','Te quiero más que a la última croqueta.','Un abrazo a distancia. Hoy y siempre.'];
+let loveDay=null,heartT=null,heartOn=false;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const frasesD=()=>(data.planes||[]).filter(p=>p.kind=='frase'&&p.n&&p.who=='D');
+// figuritas del recuerdo diario: cada día sale una distinta, con su color
+const SPRITES=[
+ ['corazón','<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" transform="translate(-4 -4) scale(1.33)"/>','#e8a9c0'],
+ ['hormiga','<circle cx="16" cy="6" r="3.5"/><circle cx="16" cy="12" r="3"/><circle cx="16" cy="21" r="8.5"/><path d="M14 3L10 1M18 3l4-2M13 12L5 9M19 12l8-3M9 19l-6 2M23 19l6 2M11 27l-4 4M21 27l4 4" stroke="currentColor" stroke-width="1.5" fill="none"/>','#b7a4d9'],
+ ['osito','<circle cx="7" cy="9" r="5"/><circle cx="25" cy="9" r="5"/><circle cx="16" cy="19" r="11.5"/><circle cx="7" cy="9" r="2.3" fill="#1d1b23" opacity=".35"/><circle cx="25" cy="9" r="2.3" fill="#1d1b23" opacity=".35"/><circle cx="12" cy="17" r="1.3" fill="#1d1b23"/><circle cx="20" cy="17" r="1.3" fill="#1d1b23"/><ellipse cx="16" cy="23" rx="4" ry="3" fill="#1d1b23" opacity=".35"/>','#a9c9ad'],
+ ['amapola','<circle cx="16" cy="9" r="8"/><circle cx="23" cy="16" r="8"/><circle cx="16" cy="23" r="8"/><circle cx="9" cy="16" r="8"/><circle cx="16" cy="16" r="3.2" fill="#1d1b23" opacity=".6"/>','#e8908a'],
+ ['palomitas','<circle cx="9" cy="11" r="4.5"/><circle cx="16" cy="8" r="4.5"/><circle cx="23" cy="11" r="4.5"/><path d="M6 14h20l-2.5 16h-15z"/><path d="M12 15l.8 14M20 15l-.8 14" stroke="#1d1b23" stroke-width="1.3" opacity=".4"/>','#dcc592'],
+ ['zanahoria','<path d="M6 11q10-6 20 0L17 31q-1 1-2 0z"/><path d="M16 10L10 2M16 10V1M16 10l6-8" stroke="currentColor" stroke-width="2.5"/>','#e6b088'],
+ ['muslito','<ellipse cx="14" cy="13" rx="12" ry="11"/><path d="M20 20l7 7" stroke="currentColor" stroke-width="4"/><circle cx="29" cy="26" r="3"/><circle cx="26" cy="29" r="3"/>','#93b8d9'],
+ ['murciélago','<path d="M11 12V3l5 5 5-5v9q6-5 11-3-3 3-2 10-4-4-7 0-3-3-7 4-4-7-7-4-3-4-7 0 1-7-2-10 5-2 11 3z"/><circle cx="16" cy="16" r="7.5"/>','#c08689'],
+ ['lobo','<path d="M5 2l8 7h6l8-7 1 13 3 5-7 3-4 9h-8l-4-9-7-3 3-5z"/>','#b4b0b5'],
+ ['claqueta','<rect x="3" y="13" width="26" height="16" rx="2"/><path d="M3 11l2-7 24 4-1.5 7z"/><path d="M10 5.2l-2 7M17 6.5l-2 7M24 7.8l-2 7" stroke="#1d1b23" stroke-width="2"/>','#86aee6']
+];
+const spriteSvg=s=>`<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">${s[1]}</svg>`;
+function showHeart(test){
+ if(heartOn)return;heartOn=true;
+ // a ella le salen las frases que escribe él; si aún no hay, las de siempre
+ const own=frasesD().map(p=>p.n);
+ const msg=(own.length?own:LOVE)[Math.floor(Math.random()*(own.length||LOVE.length))];
+ const sp=SPRITES[Math.floor(Math.random()*SPRITES.length)];
+ const b=document.createElement('button');b.id='heart';b.setAttribute('aria-label','Un mensaje para ti');
+ b.style.setProperty('--c',sp[2]);
+ // brillos alrededor
+ b.innerHTML='<span class="sp">'+spriteSvg(sp)+'</span>'+Array.from({length:7},(_,k)=>`<i style="--r:${Math.round(k*51+Math.random()*30)}deg;--d:${(Math.random()*2.4).toFixed(2)}s"></i>`).join('');
+ b.style.left=(8+Math.random()*68)+'%';b.style.top=(15+Math.random()*58)+'%';
+ b.onclick=()=>{
+  b.remove();heartOn=false;
+  $('#lovepic').innerHTML=spriteSvg(sp);$('#lovepic').style.color=sp[2];
+  $('#love p').textContent=msg;$('#love').showModal();
+  if(!test&&auth.currentUser){loveDay=today();updateDoc(doc(db,'users',auth.currentUser.uid),{loveDay}).catch(()=>{})}
+ };
+ document.body.append(b);
+}
+function scheduleHeart(){
+ clearTimeout(heartT);
+ if(me!='A'||loveDay==today())return;
+ heartT=setTimeout(function tick(){
+  if(loveDay==today())return;
+  // espera a que carguen los datos y a que la app esté a la vista
+  if(document.visibilityState!='visible'||(!data.planes&&!denied.planes))return void(heartT=setTimeout(tick,4000));
+  showHeart(false);
+ },6000+Math.random()*20000);
+}
+function exportData(){return Object.fromEntries(Object.entries(data).map(([s,l])=>[s,l.filter(p=>p.kind!='frase'||me=='D')]))}
 // --- pestaña Planes: tareas con fecha y películas/series ---
 const W=()=>['D','A'].includes(me)?me:'D';
 const newRef=space=>doc(collection(db,'spaces',space,'places'));
@@ -318,7 +367,7 @@ addEventListener('click',async e=>{
  const d=b.dataset;
  if(d.k){S[d.k]=d.v;if(d.k=='space'){S.cat='Todas';form()}render();fit()}
  if(d.who){$('#form').who.value=d.who;const m=b.closest('details');m.querySelector('summary').innerHTML=icon(d.who);m.open=false}
- if(d.pick){me=d.pick;setDoc(doc(db,'users',auth.currentUser.uid),{who:me}).catch(fail);$('#first').hidden=true;listen()}
+ if(d.pick){me=d.pick;$('#lovebtn').hidden=me!='D';setDoc(doc(db,'users',auth.currentUser.uid),{who:me}).catch(fail);$('#first').hidden=true;listen()}
  if(d.edit)edit(d.edit);
  if(b.id=='more'&&$('#links').children.length<5)$('#links').insertAdjacentHTML('beforeend',linkInput());
  if(b.id=='cancel'){if(pin)pin.remove();$('#add').open=false;form()}
@@ -386,10 +435,18 @@ $('#filmform').onsubmit=e=>{
  lookup(n).then(m=>{if(!m)return;const u={type:m.type};if(!genre)u.genre=m.genre;if(!studio)u.studio=m.studio;return updateDoc(r,u)}).catch(()=>{});
  f.reset();
 };
+$('#lovebtn').onclick=()=>{$('#lovetext').value=frasesD().map(p=>p.n).join('\n');$('#lovebox').showModal()};
+$('#lovesave').onclick=()=>{
+ const lines=$('#lovetext').value.split('\n').map(t=>t.trim().slice(0,200)).filter(Boolean).slice(0,60);
+ frasesD().forEach(p=>deleteDoc(ref(p.id,'planes')).catch(fail));
+ lines.forEach(n=>setDoc(newRef('planes'),{kind:'frase',n,who:'D',t:Date.now()}).catch(fail));
+ $('#lovebox').close();
+};
+$('#lovetest').onclick=()=>{$('#lovebox').close();showHeart(true)};
 $('#buy').onsubmit=e=>{e.preventDefault();const n=e.target.item.value.trim();if(n)buy('c_x_'+Date.now(),n,'');e.target.reset()};
 $('#export').onclick=()=>{
  const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(exportData(),null,1)],{type:'application/json'}));
  a.download='planes-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click();
 };
 $('#import').onchange=async e=>{
@@ -414,10 +471,11 @@ $('#login').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>
 $('#logout').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{
  $('#login').hidden=!!u;$('#app').hidden=true;$('#first').hidden=true;
- if(!u){stop();$('#msg').textContent='Entra con tu cuenta para ver vuestros sitios.';return}
+ if(!u){clearTimeout(heartT);stop();$('#msg').textContent='Entra con tu cuenta para ver vuestros sitios.';return}
  $('#msg').textContent='Cargando…';
- try{me=(await getDoc(doc(db,'users',u.uid))).data()?.who}catch{me=null}
- if(me)return listen();
+ let ud=null;try{ud=(await getDoc(doc(db,'users',u.uid))).data()}catch{}
+ me=ud?.who||null;loveDay=ud?.loveDay||null;$('#lovebtn').hidden=me!='D';
+ if(me){listen();scheduleHeart();return}
  $('#msg').textContent='';$('#first').hidden=false;
  $('#first').querySelectorAll('button').forEach(b=>b.remove());
  $('#first').insertAdjacentHTML('beforeend',['D','A'].map(w=>`<button class="pick" data-pick="${w}">${icon(w)}</button>`).join(''));

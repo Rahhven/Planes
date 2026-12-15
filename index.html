@@ -76,6 +76,15 @@ textarea.pname{flex:1;min-width:0;resize:none;overflow:hidden;line-height:1.35;f
 article.done .pname{text-decoration:line-through;opacity:.5}
 input.late{color:#db9393;border-color:#db9393}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--a)}
+#heart{position:fixed;z-index:50;width:84px;height:84px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 40%,transparent) 0,transparent 68%);color:var(--c);cursor:pointer;animation:beat 2s ease-in-out infinite}
+#heart .sp{position:absolute;inset:18px;filter:drop-shadow(0 0 7px var(--c))}
+#heart svg{width:100%;height:100%;display:block}
+#heart i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--c);opacity:0;transform:rotate(var(--r)) translateX(30px);animation:spark 2.4s ease-out var(--d) infinite}
+@keyframes spark{0%{opacity:0;transform:rotate(var(--r)) translateX(28px)}30%{opacity:.95}100%{opacity:0;transform:rotate(var(--r)) translateX(46px) scale(.4)}}
+#lovepic{width:90px;height:90px;margin:8px auto 0;filter:drop-shadow(0 0 10px currentColor)}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){#heart,#heart i{animation:none}#heart i{opacity:.7}}
+#love p{font-size:20px;text-align:center;margin:10px 6px 18px;line-height:1.4}#love .row{justify-content:center}
 </style>
 </head>
 <body>
@@ -102,10 +111,13 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--a)}
  <div class="row">
   <button id="export">Exportar copia</button>
   <label class="btn">Restaurar copia<input id="import" type="file" accept=".json" hidden></label>
+  <button id="lovebtn" hidden>💌 Mis frases</button>
   <button id="logout">Cerrar sesión</button>
  </div>
 </div>
 </main>
+<dialog id="love"><div id="lovepic"></div><p></p><form method="dialog" class="row"><button autofocus>💗</button></form></dialog>
+<dialog id="lovebox"><p>Escribe una frase por línea. Cada día, a ella le saldrá una de ellas al pulsar la figurita que aparece.</p><textarea id="lovetext" rows="9" maxlength="12000" style="width:100%" aria-label="Mis frases"></textarea><div class="row" style="margin-top:8px"><button id="lovesave">Guardar</button><button id="lovetest">Probar el mensaje</button><form method="dialog"><button>Cerrar</button></form></div></dialog>
 <dialog id="confirm"><p></p><form method="dialog" class="row"><button value="no" autofocus>Cancelar</button><button value="si" class="danger">Sí, quitar</button></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script type="module" src="app.js"></script>
