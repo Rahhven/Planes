@@ -271,8 +271,8 @@ function renderPlanes(){
    .sort((a,b)=>!!a.done-!!b.done||(a.when?new Date(a.when).getTime():Infinity)-(b.when?new Date(b.when).getTime():Infinity)||(a.t||0)-(b.t||0));
   h=`<div class="row">${chip('pf','pend','Pendientes')}${chip('pf','hechas','Hechos')}${chip('pf','todas','Todos')}</div>`
    +(list.map(p=>`<article class="${p.done?'done':''}" style="--w:var(--${p.who.toLowerCase()})"><div class="prow">${mini(p)}<input type="checkbox" data-field="done" data-pid="${esc(p.id)}" ${p.done?'checked':''} aria-label="Hecho">
-   <input class="pname" data-field="n" data-pid="${esc(p.id)}" value="${esc(p.n)}" maxlength="120" aria-label="Plan">
-   <input type="datetime-local" class="${!p.done&&p.when&&new Date(p.when).getTime()<now?'late':''}" data-field="when" data-pid="${esc(p.id)}" value="${esc(p.when||'')}" aria-label="Fecha y hora">
+   <textarea class="pname" rows="1" data-field="n" data-pid="${esc(p.id)}" maxlength="120" aria-label="Plan">${esc(p.n)}</textarea></div>
+   <div class="prow dates"><input type="datetime-local" class="${!p.done&&p.when&&new Date(p.when).getTime()<now?'late':''}" data-field="when" data-pid="${esc(p.id)}" value="${esc(p.when||'')}" aria-label="Fecha y hora">
    <button class="trash" data-pdel="${esc(p.id)}" aria-label="Quitar">${TRASH}</button></div></article>`).join('')||'<p>No hay planes aquí.</p>');
  }else{
   const f=S.ff;
@@ -283,12 +283,17 @@ function renderPlanes(){
   h=`<div class="row">${chip('ff','ver','Por ver')}${chip('ff','vistas','Vistas')}${chip('ff','todas','Todas')}</div>
   <div class="row"><small>Agrupar por</small>${chip('group','genero','Género')}${chip('group','estudio','Estudio')}</div>`
    +(names.map(g=>`<h3>${esc(g)} (${groups[g].length})</h3>`+groups[g].sort((a,b)=>a.n.localeCompare(b.n,'es')).map(p=>`<article class="${p.done?'done':''}" style="--w:var(--${p.who.toLowerCase()})"><div class="prow">${mini(p)}<input type="checkbox" data-field="done" data-pid="${esc(p.id)}" ${p.done?'checked':''} aria-label="Vista">
-   <input class="pname" data-field="n" data-pid="${esc(p.id)}" value="${esc(p.n)}" maxlength="120" aria-label="Título"><span class="tag">${esc(p.type||'Película')}</span>
-   <button class="trash" data-pdel="${esc(p.id)}" aria-label="Quitar">${TRASH}</button></div>
-   <div class="row"><input class="mini" data-field="genre" data-pid="${esc(p.id)}" value="${esc(p.genre||'')}" placeholder="Género" maxlength="60"><input class="mini" data-field="studio" data-pid="${esc(p.id)}" value="${esc(p.studio||'')}" placeholder="Estudio" maxlength="60"></div></article>`).join('')).join('')||'<p>No hay nada aquí todavía.</p>');
+   <textarea class="pname" rows="1" data-field="n" data-pid="${esc(p.id)}" maxlength="120" aria-label="Título">${esc(p.n)}</textarea></div>
+   <div class="prow dates"><span class="tag">${esc(p.type||'Película')}</span><input class="mini" data-field="genre" data-pid="${esc(p.id)}" value="${esc(p.genre||'')}" placeholder="Género" maxlength="60"><input class="mini" data-field="studio" data-pid="${esc(p.id)}" value="${esc(p.studio||'')}" placeholder="Estudio" maxlength="60">
+   <button class="trash" data-pdel="${esc(p.id)}" aria-label="Quitar">${TRASH}</button></div></article>`).join('')).join('')||'<p>No hay nada aquí todavía.</p>');
  }
  $('#list').innerHTML=h;
+ fitNames();
 }
+// el nombre se ve entero: la caja crece con el texto
+function fitNames(){document.querySelectorAll('.pname').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'})}
+addEventListener('input',e=>{if(e.target.classList?.contains('pname'))fitNames()});
+addEventListener('keydown',e=>{if(e.target.classList?.contains('pname')&&e.key=='Enter'){e.preventDefault();e.target.blur()}});
 function renderShop(){
  const all=items().sort((a,b)=>(a.t||0)-(b.t||0)),groups={};
  for(const x of all)(groups[x.from||'Otras cosas']||=[]).push(x);
