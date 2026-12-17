@@ -293,7 +293,7 @@ const SERIES=['Q5398426','Q1259759','Q63952888','Q117467246'],FILMS=['Q11424','Q
 const jget=async u=>(await fetch(WD+u)).json();
 // busca el título en Wikidata y devuelve tipo, género y estudio (si lo encuentra)
 // Clave gratuita de TMDB (themoviedb.org > Ajustes > API). Si se deja vacía, se usa solo Wikidata.
-const TMDB_KEY='';
+const TMDB_KEY='786f94b12e0c7e3312ec5b787c5aa17c';
 const TM='https://api.themoviedb.org/3';
 const tget=async u=>{const r=await fetch(`${TM}${u}${u.includes('?')?'&':'?'}api_key=${TMDB_KEY}&language=es-ES`);if(!r.ok)throw new Error(r.status);return r.json()};
 const KNOWN=['studio ghibli','pixar','walt disney','dreamworks','marvel','lucasfilm','warner','universal','paramount','netflix','hbo','a24','toei','madhouse','laika','illumination','blumhouse','sony pictures animation','amblin','legendary','studio ponoc','kyoto animation','mappa','ufotable','wit studio'];
