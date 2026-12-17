@@ -67,7 +67,7 @@ dialog::backdrop{background:#000a}dialog .row{justify-content:flex-end;margin:0}
 .item{display:flex;gap:10px;align-items:center;padding:9px 0;cursor:pointer}.item input{width:20px;height:20px;accent-color:var(--a)}
 .item.done{text-decoration:line-through;opacity:.5}
 .corner{position:absolute;top:8px;right:8px;border:0}
-body.planes{--bg:#181d27;--card:#212836;--line:#324058;--d:#86aee6;--a:#7dd0dc}
+body.planes{--bg:#181d27;--card:#212836;--line:#324058;--d:#7b8ff0;--a:#6fd8cf}
 .planes #map,.planes #region,.planes #world,.planes #filters,.planes #order,.planes #add{display:none!important}
 #planui form{margin-top:0}#planui input[name=n]{flex:1;min-width:140px}
 .prow{display:flex;gap:8px;align-items:center}.prow.dates{margin-top:8px;flex-wrap:wrap}.prow.dates .trash{margin-left:auto}
@@ -104,7 +104,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--a)}
  <details id="add"><summary>Añadir sitio</summary><form id="form"></form></details>
  <div id="planui" hidden>
   <form id="planform" class="row"><input name="n" required maxlength="120" placeholder="Nuevo plan"><input name="when" type="datetime-local" aria-label="Fecha y hora (opcional)"><button>Añadir</button></form>
-  <form id="filmform" class="row"><input name="n" required maxlength="120" placeholder="Título de la peli o serie"><input name="genre" maxlength="60" placeholder="Género (opcional)"><input name="studio" maxlength="60" placeholder="Estudio (opcional)"><button>Añadir</button></form>
+  <form id="filmform" class="row"><input name="n" required maxlength="120" placeholder="Título de la peli o serie"><select name="type" aria-label="Tipo"><option value="">Tipo: automático</option><option value="Película">Película</option><option value="Serie">Serie</option><option value="Corto">Corto de terror (YouTube)</option></select><select name="genre" id="filmgenre" aria-label="Género"></select><input name="studio" maxlength="60" placeholder="Estudio (opcional)"><button>Añadir</button></form>
  </div>
  <form id="buy" class="row" hidden><input name="item" maxlength="100" placeholder="Añadir algo suelto"><button>Añadir</button></form>
  <div id="list"></div>

@@ -2,6 +2,9 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
+// las claves viven en config.js; si falta, la app sigue funcionando sin ellas
+const CFG=await import('./config.js').catch(()=>({}));
+const TMDB_KEY=CFG.TMDB_KEY||'',YT_KEY=CFG.YT_KEY||'';
 const fb=initializeApp({
  apiKey:"AIzaSyC9-jcXDBCz0wdQiwgfrgXJ0MvqQ3U3eJQ",
  authDomain:"planes-377ed.firebaseapp.com",
@@ -80,7 +83,7 @@ function icon(w){
  const ruins=S.space=='ruinas';
  if(S.space=='planes'){
   const film=S.pview=='pelis';
-  const art=film?(w=='D'?'<rect x="3" y="13" width="26" height="16" rx="2"/><path d="M3 11l2-7 24 4-1.5 7z"/><path d="M10 5.2l-2 7M17 6.5l-2 7M24 7.8l-2 7" stroke="#1d1b23" stroke-width="2"/>':'<circle cx="9" cy="11" r="4.5"/><circle cx="16" cy="8" r="4.5"/><circle cx="23" cy="11" r="4.5"/><path d="M6 14h20l-2.5 16h-15z"/>')
+  const art=film?(w=='D'?'<rect x="3" y="13" width="26" height="16" rx="2"/><path d="M3 11l2-7 24 4-1.5 7z"/><path d="M10 5.2l-2 7M17 6.5l-2 7M24 7.8l-2 7" stroke="#1d1b23" stroke-width="2"/>':'<circle cx="9" cy="10.5" r="3.4"/><circle cx="14" cy="7.5" r="3.6"/><circle cx="19.5" cy="8" r="3.5"/><circle cx="24" cy="11" r="3.2"/><circle cx="12.5" cy="11.5" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="27.5" cy="5.5" r="1.6"/><circle cx="4.5" cy="6" r="1.5"/><path d="M5.5 14.5h21l-2.8 16H8.3z"/><rect x="4.5" y="13" width="23" height="3" rx="1.2"/><path d="M10.5 17l.9 12M21.5 17l-.9 12" stroke="#1d1b23" stroke-width="2.4" opacity=".5"/>')
    :(w=='D'?'<rect x="4" y="6" width="24" height="23" rx="3"/><path d="M10 3v6M22 3v6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M4 13h24" stroke="#1d1b23" stroke-width="1.5"/>':'<circle cx="16" cy="16" r="13"/><path d="M16 5v3M16 24v3M5 16h3M24 16h3" stroke="#1d1b23" stroke-width="1.6"/>');
   const y=film?(w=='D'?26:26):(w=='D'?26:20);
   return `<svg viewBox="0 0 32 32" style="color:var(--${w.toLowerCase()})" fill="currentColor" aria-label="${w}">${art}<text x="16" y="${y}" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1b23">${w}</text></svg>`;
@@ -244,7 +247,7 @@ const SPRITES=[
  ['hormiga','<circle cx="16" cy="6" r="3.5"/><circle cx="16" cy="12" r="3"/><circle cx="16" cy="21" r="8.5"/><path d="M14 3L10 1M18 3l4-2M13 12L5 9M19 12l8-3M9 19l-6 2M23 19l6 2M11 27l-4 4M21 27l4 4" stroke="currentColor" stroke-width="1.5" fill="none"/>','#b7a4d9'],
  ['osito','<circle cx="7" cy="9" r="5"/><circle cx="25" cy="9" r="5"/><circle cx="16" cy="19" r="11.5"/><circle cx="7" cy="9" r="2.3" fill="#1d1b23" opacity=".35"/><circle cx="25" cy="9" r="2.3" fill="#1d1b23" opacity=".35"/><circle cx="12" cy="17" r="1.3" fill="#1d1b23"/><circle cx="20" cy="17" r="1.3" fill="#1d1b23"/><ellipse cx="16" cy="23" rx="4" ry="3" fill="#1d1b23" opacity=".35"/>','#a9c9ad'],
  ['amapola','<circle cx="16" cy="9" r="8"/><circle cx="23" cy="16" r="8"/><circle cx="16" cy="23" r="8"/><circle cx="9" cy="16" r="8"/><circle cx="16" cy="16" r="3.2" fill="#1d1b23" opacity=".6"/>','#e8908a'],
- ['palomitas','<circle cx="9" cy="11" r="4.5"/><circle cx="16" cy="8" r="4.5"/><circle cx="23" cy="11" r="4.5"/><path d="M6 14h20l-2.5 16h-15z"/><path d="M12 15l.8 14M20 15l-.8 14" stroke="#1d1b23" stroke-width="1.3" opacity=".4"/>','#dcc592'],
+ ['palomitas','<circle cx="9" cy="10.5" r="3.4"/><circle cx="14" cy="7.5" r="3.6"/><circle cx="19.5" cy="8" r="3.5"/><circle cx="24" cy="11" r="3.2"/><circle cx="12.5" cy="11.5" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="27.5" cy="5.5" r="1.6"/><circle cx="4.5" cy="6" r="1.5"/><path d="M5.5 14.5h21l-2.8 16H8.3z"/><rect x="4.5" y="13" width="23" height="3" rx="1.2"/><path d="M10.5 17l.9 12M21.5 17l-.9 12" stroke="#1d1b23" stroke-width="2.4" opacity=".5"/>','#dcc592'],
  ['zanahoria','<path d="M6 11q10-6 20 0L17 31q-1 1-2 0z"/><path d="M16 10L10 2M16 10V1M16 10l6-8" stroke="currentColor" stroke-width="2.5"/>','#e6b088'],
  ['muslito','<ellipse cx="14" cy="13" rx="12" ry="11"/><path d="M20 20l7 7" stroke="currentColor" stroke-width="4"/><circle cx="29" cy="26" r="3"/><circle cx="26" cy="29" r="3"/>','#93b8d9'],
  ['murciélago','<path d="M11 12V3l5 5 5-5v9q6-5 11-3-3 3-2 10-4-4-7 0-3-3-7 4-4-7-7-4-3-4-7 0 1-7-2-10 5-2 11 3z"/><circle cx="16" cy="16" r="7.5"/>','#c08689'],
@@ -288,12 +291,16 @@ const newRef=space=>doc(collection(db,'spaces',space,'places'));
 const pitems=k=>(data.planes||[]).filter(p=>p.kind==k);
 const cap=t=>t?t[0].toUpperCase()+t.slice(1):'';
 const tidy=g=>cap(String(g||'').replace(/^(película|pelicula|serie( de televisión)?|cine|programa de televisión)\s+(de |del )?(la |las |los )?/i,'').trim());
+// géneros en desplegable; lo detectado se ajusta a esta lista cuando coincide
+const GENRES=['Acción','Animación','Aventura','Bélica','Ciencia ficción','Comedia','Crimen','Documental','Drama','Familia','Fantasía','Historia','Infantil','Misterio','Música','Romance','Suspense','Terror','Western'];
+const GRULES=[['terror|horror|miedo','Terror'],['anim','Animación'],['ciencia|sci-fi|science','Ciencia ficción'],['fantas','Fantasía'],['comedia|humor','Comedia'],['thriller|suspense|suspenso','Suspense'],['misterio|mystery','Misterio'],['romanc','Romance'],['document','Documental'],['crimen|polic','Crimen'],['bélic|guerra|war','Bélica'],['oeste|western','Western'],['music','Música'],['histor','Historia'],['famili','Familia'],['infantil|kids','Infantil'],['aventura','Aventura'],['acción|accion|action','Acción'],['drama','Drama']];
+const normGenre=g=>{const t=String(g||'').toLowerCase();for(const [re,n] of GRULES)if(new RegExp(re).test(t))return n;return cap(String(g||'').trim())};
+const genreOptions=(sel,first='Sin género')=>`<option value="">${first}</option>`+(sel&&!GENRES.includes(sel)?[...GENRES,sel].sort((a,b)=>a.localeCompare(b,'es')):GENRES).map(g=>`<option ${g==sel?'selected':''}>${esc(g)}</option>`).join('');
 const WD='https://www.wikidata.org/w/api.php?format=json&origin=*&';
 const SERIES=['Q5398426','Q1259759','Q63952888','Q117467246'],FILMS=['Q11424','Q202866','Q24862','Q24856'];
 const jget=async u=>(await fetch(WD+u)).json();
 // busca el título en Wikidata y devuelve tipo, género y estudio (si lo encuentra)
-// Clave gratuita de TMDB (themoviedb.org > Ajustes > API). Si se deja vacía, se usa solo Wikidata.
-const TMDB_KEY='786f94b12e0c7e3312ec5b787c5aa17c';
+// TMDB (clave en config.js). Sin clave se usa solo Wikidata.
 const TM='https://api.themoviedb.org/3';
 const tget=async u=>{const r=await fetch(`${TM}${u}${u.includes('?')?'&':'?'}api_key=${TMDB_KEY}&language=es-ES`);if(!r.ok)throw new Error(r.status);return r.json()};
 const KNOWN=['studio ghibli','pixar','walt disney','dreamworks','marvel','lucasfilm','warner','universal','paramount','netflix','hbo','a24','toei','madhouse','laika','illumination','blumhouse','sony pictures animation','amblin','legendary','studio ponoc','kyoto animation','mappa','ufotable','wit studio'];
@@ -318,11 +325,32 @@ async function lookupTmdb(title){
  const d=await tget(`/${pick.type}/${pick.id}`);
  const comps=(d.production_companies||[]).map(c=>c.name);
  const studio=comps.find(n=>KNOWN.some(k=>n.toLowerCase().includes(k)))||comps[0]||(d.networks||[])[0]?.name||'';
- return{type:pick.type=='tv'?'Serie':'Película',genre:(d.genres||[])[0]?.name||'',studio,saga:(d.belongs_to_collection?.name||'').replace(/\s*-?\s*(Colección|Collection|Saga)\s*$/i,''),title:renamed?(d.title||''):''};
+ return{type:pick.type=='tv'?'Serie':'Película',genre:normGenre((d.genres||[])[0]?.name||''),studio,saga:(d.belongs_to_collection?.name||'').replace(/\s*-?\s*(Colección|Collection|Saga)\s*$/i,''),title:renamed?(d.title||''):''};
 }
 async function lookup(title){
  if(TMDB_KEY){try{const r=await lookupTmdb(title);if(r)return r}catch(e){}}
  return lookupWD(title);
+}
+// cortos de terror: con clave de YouTube se escribe el enlace directo; sin ella queda un botón de búsqueda
+const ytSearch=n=>'https://www.youtube.com/results?search_query='+q(n+' corto terror');
+const mins=iso=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||'')||[];return (+m[1]||0)*60+(+m[2]||0)+(+m[3]||0)/60};
+async function ytLookup(title,strict){
+ if(!YT_KEY)return'';
+ try{
+  const g=u=>fetch(`https://www.googleapis.com/youtube/v3/${u}&key=${YT_KEY}`).then(r=>r.ok?r.json():Promise.reject(r.status));
+  const ids=((await g(`search?part=snippet&type=video&maxResults=5&q=${q(title+' corto terror')}`)).items||[]).map(x=>x.id?.videoId).filter(Boolean);
+  if(!ids.length)return'';
+  const vids=(await g(`videos?part=contentDetails,snippet&id=${ids.join(',')}`)).items||[];
+  const short=vids.filter(v=>mins(v.contentDetails?.duration)<=40);
+  const hit=short.find(v=>similar(title,v.snippet?.title||''))||(strict?null:short[0]);
+  return hit?'https://www.youtube.com/watch?v='+hit.id:'';
+ }catch{return''}
+}
+async function detect(n,typeSel){
+ if(typeSel=='Corto')return{type:'Corto',genre:'Terror',studio:'',saga:'',yt:await ytLookup(n,false),title:''};
+ const m=await lookup(n);if(m)return m;
+ if(!typeSel&&YT_KEY){const y=await ytLookup(n,true);if(y)return{type:'Corto',genre:'Terror',studio:'',saga:'',yt:y,title:''}}
+ return null;
 }
 async function lookupWD(title){
  for(const lang of ['es','en']){
@@ -336,7 +364,7 @@ async function lookupWD(title){
   const need=[...genres,studio].filter(Boolean);
   const lab=need.length?(await jget(`action=wbgetentities&props=labels&languages=es|en&ids=${need.join('|')}`)).entities:{};
   const name=id=>lab[id]?.labels?.es?.value||lab[id]?.labels?.en?.value||'';
-  return{type:val(c,'P31').some(q=>SERIES.includes(q))?'Serie':'Película',genre:tidy(name(genres[0])),studio:studio?name(studio):''};
+  return{type:val(c,'P31').some(q=>SERIES.includes(q))?'Serie':'Película',genre:normGenre(tidy(name(genres[0]))),studio:studio?name(studio):''};
  }
  return null;
 }
@@ -348,6 +376,7 @@ function gcal(p){
  const a=new Date(p.when);if(isNaN(a))return'#';
  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(p.n)}&dates=${f(a)}/${f(new Date(a.getTime()+36e5))}&ctz=Europe/Madrid`;
 }
+$('#filmgenre').innerHTML=genreOptions('','Género: automático');
 function renderPlanes(){
  const pl=S.pview=='planes';
  $('#planform').hidden=!pl;$('#filmform').hidden=pl;
@@ -372,7 +401,8 @@ function renderPlanes(){
   <div class="row"><small>Agrupar por</small>${chip('group','genero','Género')}${chip('group','estudio','Estudio')}${chip('group','saga','Saga')}</div>`
    +(names.map(g=>`<h3>${esc(g)} (${groups[g].length})</h3>`+groups[g].sort((a,b)=>a.n.localeCompare(b.n,'es')).map(p=>`<article class="${p.done?'done':''}" style="--w:var(--${p.who.toLowerCase()})"><div class="prow">${mini(p)}<input type="checkbox" data-field="done" data-pid="${esc(p.id)}" ${p.done?'checked':''} aria-label="Vista">
    <textarea class="pname" rows="1" data-field="n" data-pid="${esc(p.id)}" maxlength="120" aria-label="Título">${esc(p.n)}</textarea></div>
-   <div class="prow dates"><span class="tag">${esc(p.type||'Película')}</span><input class="mini" data-field="genre" data-pid="${esc(p.id)}" value="${esc(p.genre||'')}" placeholder="Género" maxlength="60"><input class="mini" data-field="studio" data-pid="${esc(p.id)}" value="${esc(p.studio||'')}" placeholder="Estudio" maxlength="60"><input class="mini" data-field="saga" data-pid="${esc(p.id)}" value="${esc(p.saga||'')}" placeholder="Saga" maxlength="60">
+   <div class="prow dates"><select class="mini" data-field="type" data-pid="${esc(p.id)}" aria-label="Tipo">${[['Película','Película'],['Serie','Serie'],['Corto','Corto de terror']].map(([v,t])=>`<option value="${v}" ${(p.type||'Película')==v?'selected':''}>${t}</option>`).join('')}</select><select class="mini" data-field="genre" data-pid="${esc(p.id)}" aria-label="Género">${genreOptions(p.genre||'')}</select><input class="mini" data-field="studio" data-pid="${esc(p.id)}" value="${esc(p.studio||'')}" placeholder="Estudio" maxlength="60"><input class="mini" data-field="saga" data-pid="${esc(p.id)}" value="${esc(p.saga||'')}" placeholder="Saga" maxlength="60">
+   ${p.type=='Corto'||p.yt?`<a class="btn go gm" target="_blank" rel="noopener" href="${esc(p.yt||ytSearch(p.n))}">▶ YouTube</a>`:''}
    <button data-relook="${esc(p.id)}" aria-label="Volver a detectar" title="Volver a detectar género, estudio y saga">↻</button><button class="trash" data-pdel="${esc(p.id)}" aria-label="Quitar">${TRASH}</button></div></article>`).join('')).join('')||'<p>No hay nada aquí todavía.</p>');
  }
  if(!pl&&TMDB_KEY)h+='<p><small>Datos de películas y series: TMDB. Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB.</small></p>';
@@ -407,7 +437,7 @@ addEventListener('click',async e=>{
  if(b.id=='cancel'){if(pin)pin.remove();$('#add').open=false;form()}
  if(d.del)askDelete(d.del);
  if(d.shop)addRecipe(d.shop);
- if(d.relook){const id=d.relook,p=(data.planes||[]).find(x=>x.id==id);if(p)ask(`¿Volver a detectar «${p.n}»? Se reemplazarán su género, estudio y saga.`,'Sí, detectar',()=>lookup(p.n).then(m=>m?updateDoc(ref(id,'planes'),{type:m.type,genre:m.genre,studio:m.studio,saga:m.saga||'',...(m.title?{n:m.title}:{})}):alert('No he encontrado nada con ese título.')).catch(()=>alert('No se ha podido buscar ahora.')))}
+ if(d.relook){const id=d.relook,p=(data.planes||[]).find(x=>x.id==id);if(p)ask(`¿Volver a detectar «${p.n}»? Se reemplazarán su género, estudio y saga.`,'Sí, detectar',()=>detect(p.n,p.type=='Corto'?'Corto':'').then(m=>m?updateDoc(ref(id,'planes'),{type:m.type,genre:m.genre,studio:m.studio,saga:m.saga||'',...(m.yt?{yt:m.yt}:{}),...(m.title?{n:m.title}:{})}):alert('No he encontrado nada con ese título.')).catch(()=>alert('No se ha podido buscar ahora.')))}
  if(d.pdel){const id=d.pdel,p=(data.planes||[]).find(x=>x.id==id);if(p)ask(`¿Quitar «${p.n}»? No se puede deshacer.`,'Sí, quitar',()=>deleteDoc(ref(id,'planes')).catch(fail))}
  if(d.group){const ids=items().filter(x=>(x.from||'Otras cosas')==d.group).map(x=>x.id);ask(`¿Borrar de la compra la lista «${d.group}»? La receta no se borra.`,'Sí, borrar',()=>ids.forEach(id=>deleteDoc(ref(id,'recetas')).catch(fail)))}
  if(b.id=='uncheck')for(const x of items().filter(x=>x.done))updateDoc(ref(x.id,'recetas'),{done:false}).catch(fail);
@@ -464,10 +494,10 @@ $('#planform').onsubmit=e=>{
 };
 $('#filmform').onsubmit=e=>{
  e.preventDefault();const f=e.target,n=f.n.value.trim();if(!n)return;
- const genre=cap(f.genre.value.trim()),studio=f.studio.value.trim(),r=newRef('planes');
- setDoc(r,{kind:'peli',n,genre,studio,type:'',done:false,who:W(),t:Date.now()}).catch(fail);
- // género y estudio automáticos, salvo lo que hayáis escrito vosotros
- lookup(n).then(m=>{if(!m)return;const u={type:m.type};if(!genre)u.genre=m.genre;if(!studio)u.studio=m.studio;if(m.saga)u.saga=m.saga;if(m.title)u.n=m.title;return updateDoc(r,u)}).catch(()=>{});
+ const genre=cap(f.genre.value.trim()),studio=f.studio.value.trim(),typeSel=f.type.value,r=newRef('planes');
+ setDoc(r,{kind:'peli',n,genre,studio,type:typeSel,done:false,who:W(),t:Date.now()}).catch(fail);
+ // género, estudio, saga o enlace de YouTube automáticos, salvo lo que hayáis puesto vosotros
+ detect(n,typeSel).then(m=>{if(!m)return;const u={};if(!typeSel)u.type=m.type;if(!genre)u.genre=m.genre;if(!studio)u.studio=m.studio;if(m.saga)u.saga=m.saga;if(m.yt)u.yt=m.yt;if(m.title)u.n=m.title;return updateDoc(r,u)}).catch(()=>{});
  f.reset();
 };
 $('#lovebtn').onclick=()=>{$('#lovetext').value=frasesD().map(p=>p.n).join('\n');$('#lovebox').showModal()};
