@@ -292,7 +292,39 @@ const WD='https://www.wikidata.org/w/api.php?format=json&origin=*&';
 const SERIES=['Q5398426','Q1259759','Q63952888','Q117467246'],FILMS=['Q11424','Q202866','Q24862','Q24856'];
 const jget=async u=>(await fetch(WD+u)).json();
 // busca el título en Wikidata y devuelve tipo, género y estudio (si lo encuentra)
+// Clave gratuita de TMDB (themoviedb.org > Ajustes > API). Si se deja vacía, se usa solo Wikidata.
+const TMDB_KEY='';
+const TM='https://api.themoviedb.org/3';
+const tget=async u=>{const r=await fetch(`${TM}${u}${u.includes('?')?'&':'?'}api_key=${TMDB_KEY}&language=es-ES`);if(!r.ok)throw new Error(r.status);return r.json()};
+const KNOWN=['studio ghibli','pixar','walt disney','dreamworks','marvel','lucasfilm','warner','universal','paramount','netflix','hbo','a24','toei','madhouse','laika','illumination','blumhouse','sony pictures animation','amblin','legendary','studio ponoc','kyoto animation','mappa','ufotable','wit studio'];
+const q=t=>encodeURIComponent(t);
+async function lookupTmdb(title){
+ let pick=null,renamed=false;
+ // «Harry Potter 2»: se busca la saga y se coge la 2.ª entrega por fecha
+ const m=title.trim().match(/^(.*\D)\s+(\d{1,2})$/);
+ if(m){
+  const base=((await tget(`/search/movie?query=${q(m[1])}&include_adult=false`)).results||[])[0];
+  const col=base&&(await tget(`/movie/${base.id}`)).belongs_to_collection;
+  if(col){
+   const parts=((await tget(`/collection/${col.id}`)).parts||[]).sort((a,b)=>(a.release_date||'9').localeCompare(b.release_date||'9'));
+   const part=parts[+m[2]-1];
+   if(part){pick={type:'movie',id:part.id};renamed=true}
+  }
+ }
+ if(!pick){
+  const hit=((await tget(`/search/multi?query=${q(title)}&include_adult=false`)).results||[]).find(x=>x.media_type=='movie'||x.media_type=='tv');
+  if(!hit)return null;pick={type:hit.media_type,id:hit.id};
+ }
+ const d=await tget(`/${pick.type}/${pick.id}`);
+ const comps=(d.production_companies||[]).map(c=>c.name);
+ const studio=comps.find(n=>KNOWN.some(k=>n.toLowerCase().includes(k)))||comps[0]||(d.networks||[])[0]?.name||'';
+ return{type:pick.type=='tv'?'Serie':'Película',genre:(d.genres||[])[0]?.name||'',studio,saga:(d.belongs_to_collection?.name||'').replace(/\s*-?\s*(Colección|Collection|Saga)\s*$/i,''),title:renamed?(d.title||''):''};
+}
 async function lookup(title){
+ if(TMDB_KEY){try{const r=await lookupTmdb(title);if(r)return r}catch(e){}}
+ return lookupWD(title);
+}
+async function lookupWD(title){
  for(const lang of ['es','en']){
   const ids=((await jget(`action=wbsearchentities&type=item&limit=7&language=${lang}&uselang=es&search=${encodeURIComponent(title)}`)).search||[]).map(x=>x.id);
   if(!ids.length)continue;
@@ -332,16 +364,18 @@ function renderPlanes(){
  }else{
   const f=S.ff;
   const list=pitems('peli').filter(p=>f=='todas'||(f=='ver'?!p.done:p.done));
-  const key=p=>(S.group=='genero'?p.genre:p.studio)||(S.group=='genero'?'Sin género':'Sin estudio');
+  const fld={genero:'genre',estudio:'studio',saga:'saga'}[S.group],none={genero:'Sin género',estudio:'Sin estudio',saga:'Sin saga'}[S.group];
+  const key=p=>p[fld]||none;
   const groups={};for(const p of list)(groups[key(p)]||=[]).push(p);
   const names=Object.keys(groups).sort((a,b)=>(a.startsWith('Sin ')-b.startsWith('Sin '))||a.localeCompare(b,'es'));
   h=`<div class="row">${chip('ff','ver','Por ver')}${chip('ff','vistas','Vistas')}${chip('ff','todas','Todas')}</div>
-  <div class="row"><small>Agrupar por</small>${chip('group','genero','Género')}${chip('group','estudio','Estudio')}</div>`
+  <div class="row"><small>Agrupar por</small>${chip('group','genero','Género')}${chip('group','estudio','Estudio')}${chip('group','saga','Saga')}</div>`
    +(names.map(g=>`<h3>${esc(g)} (${groups[g].length})</h3>`+groups[g].sort((a,b)=>a.n.localeCompare(b.n,'es')).map(p=>`<article class="${p.done?'done':''}" style="--w:var(--${p.who.toLowerCase()})"><div class="prow">${mini(p)}<input type="checkbox" data-field="done" data-pid="${esc(p.id)}" ${p.done?'checked':''} aria-label="Vista">
    <textarea class="pname" rows="1" data-field="n" data-pid="${esc(p.id)}" maxlength="120" aria-label="Título">${esc(p.n)}</textarea></div>
-   <div class="prow dates"><span class="tag">${esc(p.type||'Película')}</span><input class="mini" data-field="genre" data-pid="${esc(p.id)}" value="${esc(p.genre||'')}" placeholder="Género" maxlength="60"><input class="mini" data-field="studio" data-pid="${esc(p.id)}" value="${esc(p.studio||'')}" placeholder="Estudio" maxlength="60">
-   <button class="trash" data-pdel="${esc(p.id)}" aria-label="Quitar">${TRASH}</button></div></article>`).join('')).join('')||'<p>No hay nada aquí todavía.</p>');
+   <div class="prow dates"><span class="tag">${esc(p.type||'Película')}</span><input class="mini" data-field="genre" data-pid="${esc(p.id)}" value="${esc(p.genre||'')}" placeholder="Género" maxlength="60"><input class="mini" data-field="studio" data-pid="${esc(p.id)}" value="${esc(p.studio||'')}" placeholder="Estudio" maxlength="60"><input class="mini" data-field="saga" data-pid="${esc(p.id)}" value="${esc(p.saga||'')}" placeholder="Saga" maxlength="60">
+   <button data-relook="${esc(p.id)}" aria-label="Volver a detectar" title="Volver a detectar género, estudio y saga">↻</button><button class="trash" data-pdel="${esc(p.id)}" aria-label="Quitar">${TRASH}</button></div></article>`).join('')).join('')||'<p>No hay nada aquí todavía.</p>');
  }
+ if(!pl&&TMDB_KEY)h+='<p><small>Datos de películas y series: TMDB. Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB.</small></p>';
  $('#list').innerHTML=h;
  fitNames();
 }
@@ -373,6 +407,7 @@ addEventListener('click',async e=>{
  if(b.id=='cancel'){if(pin)pin.remove();$('#add').open=false;form()}
  if(d.del)askDelete(d.del);
  if(d.shop)addRecipe(d.shop);
+ if(d.relook){const id=d.relook,p=(data.planes||[]).find(x=>x.id==id);if(p)ask(`¿Volver a detectar «${p.n}»? Se reemplazarán su género, estudio y saga.`,'Sí, detectar',()=>lookup(p.n).then(m=>m?updateDoc(ref(id,'planes'),{type:m.type,genre:m.genre,studio:m.studio,saga:m.saga||'',...(m.title?{n:m.title}:{})}):alert('No he encontrado nada con ese título.')).catch(()=>alert('No se ha podido buscar ahora.')))}
  if(d.pdel){const id=d.pdel,p=(data.planes||[]).find(x=>x.id==id);if(p)ask(`¿Quitar «${p.n}»? No se puede deshacer.`,'Sí, quitar',()=>deleteDoc(ref(id,'planes')).catch(fail))}
  if(d.group){const ids=items().filter(x=>(x.from||'Otras cosas')==d.group).map(x=>x.id);ask(`¿Borrar de la compra la lista «${d.group}»? La receta no se borra.`,'Sí, borrar',()=>ids.forEach(id=>deleteDoc(ref(id,'recetas')).catch(fail)))}
  if(b.id=='uncheck')for(const x of items().filter(x=>x.done))updateDoc(ref(x.id,'recetas'),{done:false}).catch(fail);
@@ -432,7 +467,7 @@ $('#filmform').onsubmit=e=>{
  const genre=cap(f.genre.value.trim()),studio=f.studio.value.trim(),r=newRef('planes');
  setDoc(r,{kind:'peli',n,genre,studio,type:'',done:false,who:W(),t:Date.now()}).catch(fail);
  // género y estudio automáticos, salvo lo que hayáis escrito vosotros
- lookup(n).then(m=>{if(!m)return;const u={type:m.type};if(!genre)u.genre=m.genre;if(!studio)u.studio=m.studio;return updateDoc(r,u)}).catch(()=>{});
+ lookup(n).then(m=>{if(!m)return;const u={type:m.type};if(!genre)u.genre=m.genre;if(!studio)u.studio=m.studio;if(m.saga)u.saga=m.saga;if(m.title)u.n=m.title;return updateDoc(r,u)}).catch(()=>{});
  f.reset();
 };
 $('#lovebtn').onclick=()=>{$('#lovetext').value=frasesD().map(p=>p.n).join('\n');$('#lovebox').showModal()};
