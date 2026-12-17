@@ -334,13 +334,13 @@ async function lookup(title){
  return lookupWD(title);
 }
 // cortos de terror: con clave de YouTube se escribe el enlace directo; sin ella queda un botón de búsqueda
-const ytSearch=n=>'https://www.youtube.com/results?search_query='+q(n+' corto terror');
+const ytSearch=n=>'https://www.youtube.com/results?search_query='+q(n+' horror short film');
 const mins=iso=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||'')||[];return (+m[1]||0)*60+(+m[2]||0)+(+m[3]||0)/60};
 async function ytLookup(title,strict){
  if(!YT_KEY)return'';
  try{
   const g=u=>fetch(`https://www.googleapis.com/youtube/v3/${u}&key=${YT_KEY}`).then(r=>r.ok?r.json():Promise.reject(r.status));
-  const ids=((await g(`search?part=snippet&type=video&maxResults=5&q=${q(title+' corto terror')}`)).items||[]).map(x=>x.id?.videoId).filter(Boolean);
+  const ids=((await g(`search?part=snippet&type=video&maxResults=5&q=${q(title+' horror short film')}`)).items||[]).map(x=>x.id?.videoId).filter(Boolean);
   if(!ids.length)return'';
   const vids=(await g(`videos?part=contentDetails,snippet&id=${ids.join(',')}`)).items||[];
   const short=vids.filter(v=>mins(v.contentDetails?.duration)<=40);
